@@ -1,0 +1,1559 @@
+# Bawean Marketplace — Decision Log
+
+**Version:** 1.0  
+**Baseline date:** 5 September 2026  
+**Last updated:** 5 September 2026 — Decision Gate #1 approved  
+**Repository status:** Active decision register  
+**Applies to:** Product, UX, Database, Architecture, Security, Operations, and Release
+
+> **Purpose:** File ini mencatat keputusan yang sudah dikunci, keputusan yang masih terbuka, clarification/override antar dokumen, serta keputusan baru yang akan dibuat selama pengembangan.
+>
+> **Source hierarchy:** Ikuti `AGENTS.md`. Jangan menggunakan file ini untuk mengubah requirement secara diam-diam. Setiap keputusan baru harus mempunyai alasan, dampak, owner, dan status.
+>
+> **Rule:** `DECISION_LOG.md` adalah sumber paling tinggi untuk keputusan terbaru yang secara eksplisit disetujui Product Owner/technical owner setelah baseline dokumentasi.
+
+---
+
+## 1. Status Definitions
+
+| Status | Meaning |
+| --- | --- |
+| `LOCKED` | Sudah diputuskan dan boleh dijadikan dasar implementasi. |
+| `PENDING` | Belum diputuskan; implementasi tidak boleh mengarang nilai final. |
+| `CLARIFICATION` | Memperjelas requirement lama tanpa mengubah tujuan utama produk. |
+| `OVERRIDE` | Keputusan baru yang secara eksplisit menggantikan detail lama pada topik yang sama. |
+| `DEFERRED` | Sengaja ditunda ke fase/rilis berikutnya. |
+| `SUPERSEDED` | Digantikan keputusan lain; tetap disimpan untuk histori. |
+
+---
+
+## 2. Decision Ownership
+
+### Product Owner
+
+Bertanggung jawab atas:
+
+- scope;
+- user-visible behavior;
+- marketplace rules;
+- trust policy;
+- verification policy;
+- legal/support wording;
+- prioritization.
+
+### Technical Owner / Full-stack Developer
+
+Bertanggung jawab atas:
+
+- implementation architecture;
+- dependency/tool selection;
+- deployment design;
+- CI/CD;
+- observability;
+- technical tradeoff;
+
+selama tidak mengubah product behavior yang dikunci.
+
+### Admin / Operator Owner
+
+Bertanggung jawab atas:
+
+- verification SLA;
+- moderation procedure;
+- escalation chain;
+- support hours;
+- operational readiness.
+
+### Rule
+
+Jika keputusan teknis berdampak pada user-visible behavior, privacy, security, legal, atau scope, keputusan tersebut tidak boleh hanya diputus oleh developer tanpa Product Owner.
+
+---
+
+## 3. Locked Baseline Decisions
+
+### DEC-001 — Survey baseline final
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Survei final 51 responden diperlakukan sebagai baseline kebutuhan rilis awal.
+
+Pengembangan dapat dilanjutkan tanpa menambah responden sebelum implementasi dimulai.
+
+**Reason**
+
+Data telah dianggap cukup untuk memvalidasi kebutuhan awal dan mencegah pengembangan tertahan oleh target responden tambahan.
+
+**Impact**
+
+- PRD dapat dibaseline.
+- Backlog dapat dibuat.
+- Tidak ada gate survei tambahan sebelum development.
+
+---
+
+### DEC-002 — Build real usable web, not mockup
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Bawean Marketplace v1 dibangun sebagai aplikasi web yang menyimpan data secara persisten dan memiliki alur nyata.
+
+Bukan sekadar prototype visual atau mockup lomba.
+
+**Required baseline**
+
+- authentication;
+- seller/listing CRUD;
+- public catalog;
+- admin moderation;
+- merchant verification;
+- reporting;
+- persistent database;
+- production-like states;
+- testing.
+
+---
+
+### DEC-003 — Product model: discovery + trust layer
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Bawean Marketplace v1 berfungsi sebagai:
+
+```text
+discovery
+→ product information
+→ trust/reputation
+→ contact seller
+```
+
+Transaksi final diselesaikan pembeli dan penjual di luar platform.
+
+**Consequences**
+
+v1 tidak memproses:
+
+- checkout;
+- payment settlement;
+- escrow;
+- wallet;
+- refund;
+- internal order payment lifecycle.
+
+---
+
+### DEC-004 — WhatsApp as initial transaction contact
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+WhatsApp menjadi kanal kontak transaksi awal.
+
+**Implementation implications**
+
+- CTA contact is prominent.
+- Server-side contact redirect/event.
+- Structured product context in message.
+- Conversation contents are not stored.
+- Public contact may be used without login according to later locked database decision.
+
+---
+
+### DEC-005 — Two marketplace spaces
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Bawean Marketplace memiliki dua ruang utama:
+
+```text
+Katalog UMKM
+Pasar Bawean
+```
+
+**Katalog UMKM**
+
+Untuk merchant/usaha lokal yang memenuhi rule merchant.
+
+**Pasar Bawean**
+
+Untuk listing warga/personal seller, barang baru atau bekas.
+
+**Shared systems**
+
+- account;
+- seller profile;
+- trust;
+- search;
+- reporting;
+- location.
+
+---
+
+### DEC-006 — Trust features are core MVP
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Trust & Safety bukan fitur tambahan.
+
+Core MVP mencakup:
+
+- seller/merchant verification;
+- location;
+- reputation/rating;
+- report;
+- moderation;
+- audit trail;
+- safety guidance.
+
+---
+
+### DEC-007 — Out-of-scope transaction features
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Tidak masuk v1:
+
+- payment gateway;
+- escrow;
+- wallet;
+- integrated courier automation;
+- internal live chat;
+- AI recommendation;
+- native Android/iOS app;
+- automated paid ads.
+
+**Change rule**
+
+Fitur di atas tidak boleh dimasukkan melalui “vibe coding” tanpa scope change formal.
+
+---
+
+### DEC-008 — Laravel monolith baseline
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product + Technical
+
+**Decision**
+
+Application architecture:
+
+```text
+Laravel monolith
++ Blade
++ Tailwind CSS
++ Alpine.js
++ MySQL/MariaDB
+```
+
+**Reason**
+
+Cocok untuk:
+
+- auth;
+- CRUD;
+- policy;
+- queue;
+- admin workflow;
+- small-team operations;
+- SEO/server rendering.
+
+**Constraint**
+
+Do not start with microservices.
+
+---
+
+### DEC-009 — Mobile-first baseline
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product/Design
+
+**Decision**
+
+Baseline UI pertama adalah:
+
+```text
+360 × 800 px
+```
+
+Desktop merupakan perluasan grid dan kepadatan, bukan information architecture berbeda.
+
+---
+
+### DEC-010 — Style direction
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product/Design
+
+**Decision**
+
+Visual direction:
+
+- modern local startup;
+- green + white dominant;
+- buyer-first;
+- simple;
+- practical;
+- trustworthy;
+- commerce-first.
+
+**Avoid**
+
+- government/institution look;
+- generic marketplace template;
+- gradient-heavy hero;
+- orb;
+- glassmorphism;
+- nested floating cards;
+- decorative analytics.
+
+---
+
+### DEC-011 — Style Guide overrides older PRD visual tokens
+
+**Status:** `CLARIFICATION`  
+**Date:** 5 September 2026  
+**Owner:** Product/Design
+
+**Decision**
+
+For frontend visual implementation, `DESIGN_SYSTEM.md` / Style Guide + Wireframe v1.0 is the authoritative source where it differs from older PRD UX token values.
+
+**Reason**
+
+Style Guide was created specifically after design interview and is the dedicated design baseline.
+
+**Scope of clarification**
+
+Only visual/design details.
+
+It does not automatically override unrelated product behavior.
+
+---
+
+### DEC-012 — Public WhatsApp contact without login
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Source nature**
+
+Explicitly listed as a locked product decision in Database Design v1.0.
+
+**Decision**
+
+Guest can contact seller through WhatsApp without login.
+
+**Implementation**
+
+```text
+contact_click.user_id = nullable
+```
+
+Public endpoint must still apply:
+
+- rate limiting;
+- abuse protection;
+- safe event logging.
+
+---
+
+### DEC-013 — Personal Pasar listing auto-publish after validation
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Personal seller listing does not require general admin approval before going live.
+
+Normal flow:
+
+```text
+validate
+→ active
+```
+
+**Exception**
+
+Risk-category configuration may require:
+
+- additional field;
+- private evidence;
+- review.
+
+**Important**
+
+This is not “no moderation”.
+
+Reports and admin moderation remain active.
+
+---
+
+### DEC-014 — Merchant verification is manual
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Merchant verification is manually reviewed by authorized admin.
+
+**Badge rule**
+
+Merchant badge appears only after approval.
+
+---
+
+### DEC-015 — Merchant is not a separate authentication account
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product/Engineering
+
+**Decision**
+
+User identity remains one account.
+
+Selling capability comes from:
+
+```text
+seller_profile
+```
+
+Merchant capability/status comes from:
+
+```text
+seller_type
+verification_status
+```
+
+**Engineering implication**
+
+Do not create a second merchant login account solely to represent merchant status.
+
+---
+
+### DEC-016 — Rating requires login
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Guest may read reputation information but cannot submit/change rating.
+
+Authenticated identity is required.
+
+**Still open**
+
+Exact review eligibility and uniqueness semantics remain unresolved separately.
+
+---
+
+### DEC-017 — Pasar Bawean expiry = 30 days
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product Owner
+
+**Decision**
+
+Personal Pasar listing has:
+
+```text
+expires_at = publish time + 30 days
+```
+
+Daily scheduler moves expired active listings to `expired`.
+
+Merchant/UMKM products do not inherit this automatic 30-day expiry.
+
+---
+
+### DEC-018 — Human review for illegal-item reports
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product/Trust & Safety
+
+**Decision**
+
+`illegal_item` report receives urgent priority, but the system does not automatically declare the item illegal.
+
+Admin reviews evidence/policy first.
+
+Possible outcomes include:
+
+- suspend;
+- restore;
+- archive/block according to policy.
+
+All actions must be auditable.
+
+---
+
+### DEC-019 — Private evidence/document storage
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product/Engineering
+
+**Decision**
+
+Merchant documents and report evidence:
+
+- remain private;
+- use protected storage;
+- require authorization;
+- may use short-lived signed URLs;
+- never appear in public responses.
+
+---
+
+### DEC-020 — Product and seller public data minimization
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product/Privacy
+
+**Decision**
+
+Public UI should show useful local information without exposing unnecessary private data.
+
+Minimum public location is generally:
+
+```text
+district + village
+```
+
+Full home address/precise private data must not be exposed by default.
+
+---
+
+### DEC-021 — Design system token baseline
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Design/Product
+
+Canonical key colors:
+
+```text
+Primary 800 #145A3B
+Primary 700 #176B46
+Primary 600 #1F7A50
+Primary 100 #DDF3E7
+Primary 50  #F0F9F4
+Teal 700    #0F6B72
+Gold 600    #B7791F
+Ink         #17211D
+Muted       #5F6B66
+Border      #D9E2DD
+Surface     #F6F8F7
+Danger      #B42318
+```
+
+---
+
+### DEC-022 — Pasar Bawean uses list-oriented browsing
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Design/Product
+
+**Decision**
+
+Pasar Bawean is primarily presented using vertical list rows rather than the same grid pattern as Katalog UMKM.
+
+**Reason**
+
+Pasar comparison emphasizes:
+
+- condition;
+- location;
+- time;
+- seller reputation.
+
+---
+
+### DEC-023 — Admin dashboard is operational
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product/Design/Ops
+
+**Decision**
+
+Admin dashboard prioritizes:
+
+- queues;
+- SLA;
+- risk;
+- direct action.
+
+Decorative charts are not the default.
+
+---
+
+### DEC-024 — Product seller dashboard is a work queue
+
+**Status:** `LOCKED`  
+**Date:** 4 September 2026  
+**Owner:** Product/Design
+
+**Decision**
+
+Seller dashboard should primarily help seller:
+
+- add;
+- edit;
+- revise;
+- update stock;
+- mark sold;
+- archive;
+- renew;
+- process merchant status.
+
+Charts are secondary and only allowed when actionable.
+
+---
+
+## 4. Clarifications and Document Conflicts
+
+### CONFLICT-001 — Reporting login requirement vs guest reporting
+
+**Status:** `LOCKED`  
+**Severity:** P0 behavior conflict
+
+**Older baseline**
+
+PRD and Style Guide describe reporting as an authenticated action.
+
+**Newer Database Design**
+
+Explicitly allows guest reports to make illegal-item reporting easier, using:
+
+- nullable `reporter_user_id`;
+- CAPTCHA;
+- rate limiting;
+- reporter contact optional;
+- session/IP hash.
+
+**Decision**
+
+Use option C:
+
+```text
+guest
+→ may submit high-risk / illegal-item report
+
+authenticated member
+→ may submit all supported report reasons
+```
+
+Guest reporting must use CAPTCHA, rate limiting, nullable `reporter_user_id`, optional safe contact data, and abuse-control/session hash according to privacy policy.
+
+**Reason**
+
+This preserves the lowest possible friction for urgent safety reports without opening every moderation path to anonymous abuse.
+
+**Implementation consequence**
+
+- `POST /laporan` can be public only for the allowlisted high-risk/illegal-item path.
+- Non-high-risk report reasons require authentication.
+- Reporter identity remains private.
+- Guest report architecture keeps `reporter_user_id` nullable.
+- Exact CAPTCHA vendor remains a technical implementation detail.
+
+---
+
+### CONFLICT-002 — Review identity model
+
+**Status:** `LOCKED`  
+**Priority:** P1
+
+**PRD**
+
+Review eligibility is connected to:
+
+- user previously clicked WhatsApp;
+- 24-hour minimum delay;
+- review context per product;
+- one review per account per product.
+
+**Database Design**
+
+Persistence is simplified toward:
+
+- review tied to seller;
+- optional product context;
+- unique active review per reviewer/seller.
+
+**Decision**
+
+Use seller-level reputation with product/contact context.
+
+Eligibility:
+
+```text
+authenticated user
+AND has recorded WhatsApp contact_click to the seller/product
+AND at least 24 hours have elapsed
+→ may submit review
+```
+
+Uniqueness:
+
+```text
+one active review per reviewer + seller
+```
+
+A later eligible interaction may update the existing review instead of creating unlimited duplicate reviews.
+
+`product_id` may be retained as optional context/evidence for the latest qualifying interaction, but the public aggregate score belongs to the seller.
+
+**Reason**
+
+Seller-level reputation is more understandable for a marketplace where transactions complete outside the platform, while the prior contact-click requirement reduces arbitrary ratings from users who never showed transaction intent.
+
+---
+
+### CONFLICT-003 — Authentication role terminology
+
+**Status:** `CLARIFICATION`
+
+**PRD terminology**
+
+References roles such as:
+
+- buyer;
+- personal_seller;
+- merchant;
+- moderator/admin.
+
+**Database Design**
+
+Clarifies implementation identity:
+
+```text
+user.role = member/admin
+seller_profile = selling capability
+seller_type + verification_status = merchant capability
+```
+
+**Current engineering interpretation**
+
+Use Database Design capability model for persistence and authorization boundaries, while preserving product-facing concepts of buyer/personal seller/merchant.
+
+**Final exact enum/permission naming**
+
+Can be finalized during implementation without changing product behavior.
+
+---
+
+### CONFLICT-004 — Product status vocabulary
+
+**Status:** `LOCKED`
+
+PRD has broader state vocabulary such as:
+
+- pending_review;
+- revision_required;
+- hidden;
+- rejected.
+
+Database Design has a simplified product state set such as:
+
+- draft;
+- active;
+- sold;
+- out_of_stock;
+- expired;
+- suspended;
+- archived.
+
+Risk-category review is still supported conceptually.
+
+**Decision**
+
+Separate commercial lifecycle from moderation workflow.
+
+Primary `products.status`:
+
+```text
+draft
+active
+out_of_stock
+sold
+expired
+archived
+```
+
+Separate moderation field/state:
+
+```text
+none
+pending_review
+revision_required
+suspended
+rejected
+```
+
+Public availability is derived from both dimensions.
+
+Example:
+
+```text
+status=active
+AND moderation_status=none
+→ publicly discoverable
+```
+
+A suspended/rejected product is never public even if its commercial lifecycle was previously `active`.
+
+**Reason**
+
+This avoids forcing unrelated concepts such as “sold” and “under review” into one enum while preserving the richer PRD moderation states and the simpler Database Design lifecycle states.
+
+---
+
+## 5. Pending Product Decisions
+
+### OD-01 / DEC-P01 — Production account verification method
+
+**Status:** `LOCKED`  
+**Deadline:** Before production auth is locked
+
+**Decision**
+
+Primary account identifier:
+
+```text
+WhatsApp-capable mobile phone number + password
+```
+
+Email is optional profile/recovery metadata, not required for basic marketplace access.
+
+Production verification:
+
+```text
+phone ownership verification required before identity-sensitive actions
+```
+
+The OTP/verification provider remains replaceable and is not coupled to the domain model.
+
+Guest browsing and guest WhatsApp contact remain available without account verification.
+
+**Reason**
+
+The marketplace's primary transaction channel is WhatsApp, so phone identity reduces duplicate identity concepts and matches the user's main communication channel.
+
+**Impact**
+
+- registration normalizes number to E.164;
+- login supports phone + password;
+- recovery architecture prioritizes verified phone;
+- provider-specific OTP remains an infrastructure decision.
+
+---
+
+### OD-02 / DEC-P02 — Official operator
+
+**Status:** `PENDING`  
+**Deadline:** Before closed pilot
+
+Need:
+
+- organization/operator name;
+- support contact;
+- operating hours;
+- escalation chain.
+
+**Impact**
+
+- footer;
+- support;
+- report SLA;
+- merchant verification;
+- policies.
+
+---
+
+### OD-03 / DEC-P03 — Minimum merchant verification evidence
+
+**Status:** `PENDING`  
+**Deadline:** Before verification module finalization
+
+Need to decide exact required:
+
+- business information;
+- proof of existence;
+- identity evidence if any;
+- address evidence if any.
+
+**Constraint**
+
+Minimize sensitive documents.
+
+---
+
+### OD-04 / DEC-P04 — Prohibited/restricted goods policy
+
+**Status:** `PENDING`  
+**Deadline:** Before public beta
+
+Need:
+
+- prohibited categories;
+- restricted categories;
+- additional evidence;
+- escalation;
+- wording.
+
+**Impact**
+
+- listing validation;
+- report reasons;
+- moderation;
+- safety page.
+
+---
+
+### OD-05 / DEC-P05 — Hosting/domain
+
+**Status:** `PENDING`  
+**Deadline:** Project foundation / week 1
+
+Need:
+
+- official domain;
+- hosting/VPS/container environment;
+- staging separation;
+- offsite backup arrangement.
+
+---
+
+### OD-06 / DEC-P06 — Production brand assets
+
+**Status:** `PENDING`  
+**Deadline:** Before final UI
+
+Need:
+
+- transparent mark;
+- wordmark;
+- full logo;
+- final product/hero imagery;
+- image permission/consent.
+
+**Note**
+
+This is intentionally not blocking backend architecture.
+
+---
+
+### DEC-P07 — Pasar renewal rule
+
+**Status:** `LOCKED`
+
+**Decision**
+
+Renewal is available only when the listing is already `expired` or within the final 3 days before expiry.
+
+Normal renewal:
+
+```text
+renewed_at = now
+expires_at = now + 30 days
+```
+
+No lifetime renewal-count limit is imposed in v1.
+
+A product under moderation, suspended, rejected, sold, or archived cannot be renewed directly.
+
+Risk-category policy may require re-review before reactivation.
+
+**Reason**
+
+This prevents sellers from constantly refreshing listing age while keeping the rule simple for a small local marketplace.
+
+---
+
+### DEC-P08 — Verification SLA
+
+**Status:** `PENDING`
+
+Need:
+
+- merchant verification target SLA;
+- assigned reviewing role;
+- escalation behavior.
+
+---
+
+### DEC-P09 — Public legal copy
+
+**Status:** `PENDING`
+
+Need final:
+
+- terms of use;
+- privacy policy;
+- listing policy;
+- marketplace transaction disclaimer;
+- safety guidance.
+
+Do not invent legal claims in UI.
+
+---
+
+## 6. Pending Technical Decisions
+
+### TD-01 — Laravel version
+
+**Status:** `LOCKED`
+
+**Decision**
+
+Use:
+
+```text
+Laravel 13.x
+composer constraint: ^13.0
+```
+
+**Reason**
+
+Laravel 13 is the current major baseline in September 2026, requires PHP 8.3+, and has a longer remaining bug/security support window than Laravel 12.
+
+Do not use Laravel's AI/vector features merely because they exist; Bawean Marketplace v1 scope remains unchanged.
+
+---
+
+### TD-02 — PHP version
+
+**Status:** `LOCKED`
+
+**Decision**
+
+Use:
+
+```text
+PHP 8.4.x
+```
+
+**Reason**
+
+PHP 8.4 is fully supported by Laravel 13 and is a conservative production baseline compared with immediately adopting the newest PHP 8.5 runtime.
+
+Development, CI, staging, and production should use the same PHP minor line whenever practical.
+
+---
+
+### TD-03 — Queue/cache baseline
+
+**Status:** `LOCKED`
+
+**Decision**
+
+For initial development and pilot:
+
+```text
+queue = database
+cache = database
+```
+
+Redis is not a mandatory infrastructure dependency for v1 bootstrap.
+
+Redis may be introduced later when production load/operations justify it without changing domain behavior.
+
+**Reason**
+
+The expected pilot scale does not justify an extra required service, and the PRD explicitly allows database queue/cache as fallback.
+
+---
+
+
+### TD-03A — Frontend runtime and package manager
+
+**Status:** `LOCKED`
+
+**Decision**
+
+Use:
+
+```text
+Node.js 24 LTS
+npm
+Vite
+```
+
+**Reason**
+
+Node.js 24 is an active LTS line in September 2026. `npm` keeps project onboarding straightforward and avoids introducing another package manager without a concrete need.
+
+The frontend remains Blade + Tailwind CSS + Alpine.js; Node is a build tool, not an application runtime architecture change.
+
+---
+
+### TD-03B — Database engine/version
+
+**Status:** `LOCKED`
+
+**Decision**
+
+Use:
+
+```text
+MySQL 8.4 LTS
+utf8mb4
+timezone Asia/Jakarta
+```
+
+**Reason**
+
+MySQL 8.4 is an LTS release intended for stable production environments and gives the project a clearer long-term baseline than selecting an innovation release.
+
+Development and staging should match production's MySQL major/LTS line whenever practical.
+
+---
+
+### TD-03C — Local development database
+
+**Status:** `LOCKED`
+
+**Decision**
+
+Use MySQL 8.4 locally rather than SQLite for normal development.
+
+SQLite may still be used only for isolated tests if a test explicitly proves database-independent behavior.
+
+**Reason**
+
+The application relies on MySQL-specific behavior such as indexing/full-text strategy and should detect schema/query incompatibilities before staging.
+
+---
+
+### TD-04 — Object storage provider
+
+**Status:** `PENDING`
+
+Need S3-compatible or equivalent architecture with:
+
+- public product assets;
+- private evidence/documents;
+- lifecycle/versioning where supported.
+
+---
+
+### TD-05 — Notification provider
+
+**Status:** `PENDING`
+
+Need provider for:
+
+- email;
+- potentially other supported notification channels.
+
+Core workflow must not depend synchronously on provider availability.
+
+---
+
+### TD-06 — Admin MFA implementation
+
+**Status:** `PENDING`
+
+MFA itself is required before public launch.
+
+Exact implementation/provider is not locked.
+
+---
+
+### TD-07 — CI/CD platform
+
+**Status:** `PENDING`
+
+Need solution for:
+
+```text
+test
+build
+security checks
+staging deploy
+controlled production deploy
+```
+
+---
+
+### TD-08 — Analytics provider
+
+**Status:** `PENDING`
+
+Must support privacy allowlist and easy disable/replace.
+
+---
+
+### TD-09 — Error monitoring provider
+
+**Status:** `PENDING`
+
+Must not expose secrets/PII.
+
+---
+
+### TD-10 — Malware scanning availability
+
+**Status:** `PENDING`
+
+Needed especially for private evidence/document upload when operationally available.
+
+---
+
+## 7. Deferred Decisions / Future Releases
+
+### DEC-D01 — Full payment infrastructure
+
+**Status:** `DEFERRED`  
+**Target:** v2 candidate
+
+Includes:
+
+- payment gateway;
+- escrow;
+- order management;
+- refund;
+- dispute workflow.
+
+Requires legal/security/operational readiness.
+
+---
+
+### DEC-D02 — Local courier integration
+
+**Status:** `DEFERRED`
+
+Candidate after core marketplace stabilizes.
+
+Potential scope:
+
+- courier partner;
+- delivery estimate;
+- pickup point;
+- basic order intent.
+
+---
+
+### DEC-D03 — Internal chat
+
+**Status:** `DEFERRED`
+
+Not part of v1.
+
+---
+
+### DEC-D04 — Recommendation engine
+
+**Status:** `DEFERRED`
+
+Do not build without evidence of usage volume and ROI.
+
+---
+
+### DEC-D05 — Native mobile application
+
+**Status:** `DEFERRED`
+
+PWA remains the v1 app-like delivery target.
+
+---
+
+## 7A. Decision Gate #1 — Foundation Approved
+
+**Status:** `APPROVED`  
+**Date:** 5 September 2026  
+**Owner:** Product Owner + Technical Owner
+
+The following foundation baseline is now locked:
+
+```text
+Framework       Laravel 13.x (^13.0)
+PHP             PHP 8.4.x
+Frontend build  Node.js 24 LTS + npm + Vite
+Database        MySQL 8.4 LTS
+Charset         utf8mb4
+Timezone        Asia/Jakarta
+Queue (initial) database
+Cache (initial) database
+Architecture    Laravel monolith + Blade + Tailwind + Alpine.js
+```
+
+**Bootstrap permission**
+
+Phase 0 repository/project bootstrap is now allowed.
+
+The coding agent must not replace these choices with React/Vue/Inertia/Livewire, PostgreSQL, SQLite-as-primary, Redis-as-required, or microservices unless a later approved decision explicitly changes the baseline.
+
+**Still intentionally unresolved**
+
+These items do not block the first repository bootstrap:
+
+- exact hosting/domain;
+- S3-compatible production storage provider;
+- OTP vendor;
+- admin MFA implementation;
+- CI/CD provider;
+- analytics/error-monitoring vendor;
+- official operator/SLA;
+- final prohibited/restricted goods policy;
+- final merchant evidence requirements.
+
+---
+
+## 8. Decisions Required Before Laravel Bootstrap
+
+Not every open product question must block `composer create-project`, but the following should be resolved or explicitly parameterized before feature implementation.
+
+### Foundation decisions now resolved
+
+- Laravel 13.x;
+- PHP 8.4.x;
+- Node.js 24 LTS + npm + Vite;
+- MySQL 8.4 LTS;
+- initial database queue/cache;
+- primary account identity = phone + password.
+
+These no longer block Phase 0 bootstrap.
+
+### Must decide before merchant verification UI is finalized
+
+- OD-03 / merchant evidence;
+- verification SLA/operator.
+
+### Reporting access now resolved
+
+- guest is allowed only for the high-risk/illegal-item reporting path;
+- authenticated members can use all supported report reasons.
+
+Still required before public beta:
+
+- final prohibited/restricted goods and escalation policy.
+
+### P1 review model now resolved
+
+- authenticated reviewer;
+- qualifying recorded contact click;
+- minimum 24-hour delay;
+- one active review per reviewer/seller;
+- seller-level aggregate reputation.
+
+### Product status model now resolved
+
+Use separate commercial lifecycle and moderation state as defined in `CONFLICT-004`.
+
+### Can remain configurable during early foundation
+
+- hosting vendor;
+- storage provider;
+- analytics vendor;
+- CI/CD platform;
+- notification provider;
+
+as long as architecture remains provider-agnostic.
+
+---
+
+## 9. Change Decision Template
+
+Use the following template for all new decisions:
+
+```text
+### DEC-XXX — Title
+
+Status:
+Date:
+Owner:
+Related requirement:
+Related documents:
+
+Context:
+Why is a decision needed?
+
+Options considered:
+A.
+B.
+C.
+
+Decision:
+What was chosen?
+
+Reason:
+Why?
+
+User impact:
+-
+
+Database impact:
+-
+
+Backend impact:
+-
+
+Frontend impact:
+-
+
+Security/privacy impact:
+-
+
+Operations impact:
+-
+
+Testing impact:
+-
+
+Migration/backward compatibility:
+-
+
+Supersedes:
+-
+
+Follow-up:
+-
+```
+
+---
+
+## 10. Decision Rules for Development
+
+### Rule 1 — No silent scope change
+
+A developer or coding agent must not:
+
+- add checkout because “marketplaces normally have checkout”;
+- add chat because “WhatsApp seems temporary”;
+- change Pasar expiry;
+- make merchant auto-verified;
+- remove audit;
+- change report access rule;
+
+without a recorded decision.
+
+### Rule 2 — Configurable does not mean arbitrary
+
+A field may be configurable, but initial production value still requires an approved decision if it affects policy or safety.
+
+### Rule 3 — UI cannot redefine backend truth
+
+A badge, seller state, or status shown in frontend must come from server-authoritative data.
+
+### Rule 4 — Technical convenience cannot weaken privacy
+
+Do not make private storage public because signed URLs are inconvenient.
+
+### Rule 5 — Documentation follows decisions
+
+When a decision changes behavior, update all affected:
+
+```text
+PRD.md
+DATABASE.md
+DESIGN_SYSTEM.md
+USER_FLOW.md
+TECHNICAL_SPEC.md
+IMPLEMENTATION_PLAN.md
+tests
+```
+
+as relevant.
+
+---
+
+## 11. Initial Decision Review Checklist
+
+Before declaring this Decision Log locked for development kickoff, Product Owner should explicitly review:
+
+```text
+[x] Guest reporting rule
+[x] Review eligibility/uniqueness
+[x] Product review/status model
+[x] Login/verification method
+[ ] Merchant verification documents
+[ ] Prohibited/restricted goods
+[x] Pasar renewal limits
+[ ] Official operator
+[ ] Verification SLA
+[ ] Hosting/domain
+```
+
+Not all need to be solved in one meeting, but unresolved items must not be hidden.
+
+---
+
+## 12. Current Documentation Status
+
+```text
+AGENTS.md              ✅
+PRD.md                 ✅
+DATABASE.md            ✅
+DESIGN_SYSTEM.md       ✅
+USER_FLOW.md           ✅
+TECHNICAL_SPEC.md      ✅
+DECISION_LOG.md        ✅ created / pending owner decisions
+IMPLEMENTATION_PLAN.md ⬜ next
+```
+
+---
+
+## 13. Next Step
+
+The next artifact should be:
+
+```text
+IMPLEMENTATION_PLAN.md
+```
+
+It should use this Decision Log to distinguish:
+
+```text
+READY
+BLOCKED BY DECISION
+DEFERRED
+```
+
+for each implementation task.
+
+The plan must not hide unresolved dependencies by assigning them invented defaults.

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ config('app.name') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="font-sans">
+    <main class="mx-auto max-w-3xl p-4">
+        <h1 class="text-2xl font-bold">Bawean Marketplace</h1>
+        <p class="mt-4">Halaman sementara. Aplikasi sedang disiapkan.</p>
+    </main>
+</body>
+</html>
