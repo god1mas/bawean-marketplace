@@ -160,6 +160,8 @@ Sumber identitas autentikasi. Penjual tidak dibuat sebagai role baru; kemampuan 
 | --- | --- | --- | --- |
 | id | bigint unsigned | PK | ID akun. |
 | name | varchar(100) | wajib | Nama pengguna. |
+| district | varchar(30) | wajib | Lokasi umum akun: Sangkapura atau Tambak; bukan lokasi publik penjual. |
+| village | varchar(100) | wajib | Desa pengguna; terpisah dari lokasi seller_profiles. |
 | email | varchar(150) | nullable, unique | Email login; minimal email atau nomor telepon wajib ada. |
 | phone | varchar(20) | nullable, unique | Nomor E.164 untuk login/notifikasi, bukan otomatis nomor publik. |
 | password | varchar(255) | wajib | Hash kata sandi Laravel. |
@@ -171,6 +173,28 @@ Sumber identitas autentikasi. Penjual tidak dibuat sebagai role baru; kemampuan 
 | remember_token | varchar(100) | nullable | Token sesi Laravel. |
 | created_at / updated_at | timestamp | wajib | Jejak waktu standar. |
 | deleted_at | timestamp | nullable | Soft delete untuk pemulihan/audit. |
+
+### Pemetaan implementasi Phase 1.1
+
+`consent_at` ditambahkan sebagai `timestamp nullable` untuk menampung persetujuan
+kebijakan yang diwajibkan PRD AUTH-01 dan Implementation Plan 5.3. Nilai null
+berarti belum ada persetujuan tercatat; tidak ada default waktu otomatis.
+Kewajiban consent saat registrasi tetap menjadi tanggung jawab flow registrasi.
+
+DEC-P01 menetapkan phone + password sebagai identitas utama dan email opsional.
+Nullability persistence `phone` tetap mengikuti tabel di atas dan Implementation
+Plan 5.1; kewajiban nomor pada registrasi serta normalisasi E.164 ditegakkan di
+layer aplikasi pada tahap berikutnya. Unique phone/email mencakup record yang
+soft-deleted. Phase 1.1 hanya membuat kolom `deleted_at`; perilaku SoftDeletes
+pada model termasuk Phase 1.2. Tidak ada implementasi OTP atau auth flow di sini.
+
+### Klarifikasi Phase 1.3 — lokasi akun
+
+Keputusan Product Owner 6 September 2026: registrasi member/pembeli wajib
+menyimpan `district` dan `village` pada `users`, sesuai PRD AUTH-01. Tipe mengikuti
+konvensi lokasi seller_profiles, tanpa tabel wilayah baru. Lokasi akun adalah
+lokasi umum pengguna; lokasi publik/operasional penjual akan diatur terpisah saat
+seller activation. Registrasi tidak membuat seller_profile.
 
 ## 6.2 seller_profiles
 

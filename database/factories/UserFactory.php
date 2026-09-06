@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -26,19 +28,30 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
+            'district' => 'Sangkapura',
+            'village' => 'Sawahmulya',
+            // Ofcom drama-only mobile range; never use real subscriber numbers.
+            // https://www.ofcom.org.uk/phones-and-broadband/phone-numbers/numbers-for-drama
+            'phone' => '+447700900'.str_pad((string) fake()->unique()->numberBetween(0, 999), 3, '0', STR_PAD_LEFT),
+            'email' => fake()->unique()->userName().'@example.test',
+            'role' => UserRole::Member,
+            'status' => UserStatus::Active,
+            'phone_verified_at' => null,
+            'email_verified_at' => null,
+            'consent_at' => null,
+            'last_login_at' => null,
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Indicate that the model's phone and email should be unverified.
      */
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [
+            'phone_verified_at' => null,
             'email_verified_at' => null,
         ]);
     }

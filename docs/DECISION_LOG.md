@@ -1538,6 +1538,27 @@ IMPLEMENTATION_PLAN.md ⬜ next
 
 ---
 
+## Phase 1.3 clarification — account location and development consent
+
+**Date:** 6 September 2026
+
+**Status:** LOCKED for Phase 1.3 by explicit Product Owner instruction
+
+- Registration stores required `users.district` (`varchar(30)`, Sangkapura or
+  Tambak) and `users.village` (`varchar(100)`), including member/buyer accounts.
+- Account location is general user location. Public/operational seller location
+  remains separate in `seller_profiles` during later seller activation.
+- Amend the early users migration and schema tests; do not introduce regional
+  tables or create seller profiles during registration.
+- Development registration requires a consent checkbox and records server-side
+  `consent_at`. Clearly marked non-final placeholder copy is approved for this
+  phase; no legal version or final legal claims are implied.
+- DEC-P09 remains PENDING and blocks public release, not Phase 1.3 acceptance.
+
+This resolves the PRD AUTH-01 / Implementation Plan 5.3 location requirement
+missing from the earlier users schema. DATABASE.md and registration/schema tests
+must reflect this clarification. No marketplace, seller, or login scope is added.
+
 ## 13. Next Step
 
 The next artifact should be:
