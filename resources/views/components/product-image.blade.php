@@ -1,0 +1,17 @@
+@props(['src' => null, 'alt' => '', 'href' => null])
+
+@php($tag = $href ? 'a' : 'div')
+
+<{{ $tag }} @if ($href) href="{{ $href }}" @endif
+    {{ $attributes->class('flex aspect-4/3 w-full items-center justify-center overflow-hidden bg-surface text-muted') }}>
+    @if ($src)
+        <img src="{{ $src }}" alt="{{ $alt }}" class="size-full object-cover" loading="lazy" decoding="async">
+    @else
+        <span class="flex flex-col items-center gap-2 px-3 text-center text-xs">
+            <svg aria-hidden="true" class="size-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m7.5 4.3 9 5.2v10.4l-9-5.2Z" /><path d="m16.5 9.5 4-2.3v10.4l-4 2.3M7.5 4.3l4-2.3 9 5.2M11.5 6.6l5-2.9" />
+            </svg>
+            <span>Foto belum tersedia</span>
+        </span>
+    @endif
+</{{ $tag }}>
