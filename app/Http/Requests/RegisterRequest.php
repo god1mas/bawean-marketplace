@@ -3,10 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Services\Identity\IndonesianMobileNumber;
-use Closure;
+use App\Support\PasswordRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
 {
@@ -30,15 +29,7 @@ class RegisterRequest extends FormRequest
             'email' => ['bail', 'nullable', 'string', 'email', 'max:150', Rule::unique('users', 'email')],
             'district' => ['bail', 'required', 'string', Rule::in(['Sangkapura', 'Tambak'])],
             'village' => ['bail', 'required', 'string', 'max:100'],
-            'password' => [
-                'bail', 'required', 'string', 'confirmed', Password::min(12)->letters()->numbers(),
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    // Bcrypt accepts at most 72 bytes, including multibyte characters.
-                    if (strlen($value) > 72 || str_contains($value, "\0")) {
-                        $fail('Kata sandi maksimal 72 byte dan tidak boleh berisi karakter null.');
-                    }
-                },
-            ],
+            'password' => PasswordRules::confirmed(),
             'password_confirmation' => ['required', 'string'],
             'consent' => ['required', 'accepted'],
         ];

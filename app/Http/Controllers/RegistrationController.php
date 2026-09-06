@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -21,7 +22,10 @@ class RegistrationController extends Controller
 
     public function store(RegisterRequest $request): RedirectResponse
     {
-        $user = new User($request->safe()->only(['name', 'phone', 'email', 'district', 'village', 'password']));
+        $attributes = $request->safe()->only(['name', 'phone', 'email', 'district', 'village']);
+        // Client input is always a plaintext literal, even when it resembles a hash.
+        $attributes['password'] = Hash::make($request->validated('password'));
+        $user = new User($attributes);
         $user->role = UserRole::Member;
         $user->status = UserStatus::Active;
         $user->consent_at = now();

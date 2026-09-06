@@ -459,7 +459,8 @@ GET/POST /lupa-password
 GET/PATCH /akun
 ```
 
-Exact authentication credential strategy is not yet fully locked.
+Per DEC-P01, primary login uses a WhatsApp-capable mobile phone number + password.
+Email is optional; the OTP/phone-verification provider remains pending and configurable.
 
 ---
 
@@ -774,16 +775,14 @@ Baseline requirements:
 - HTTPS in production;
 - CSRF protection.
 
-### Open authentication decision
+### Locked identity and configurable verification
 
-The source has not locked the exact production login method among:
+DEC-P01 locks the primary login identifier to a WhatsApp-capable mobile phone
+number, normalized to E.164, with password as the credential. Email is optional.
+Password recovery uses the verified mobile phone identity.
 
-- email;
-- phone;
-- both;
-- specific OTP provider.
-
-Do not select a provider or hard-code phone OTP behavior until approved.
+The OTP/phone-verification provider remains PENDING and configurable. Do not
+select a provider or hard-code provider-specific behavior until approved.
 
 ---
 
@@ -2194,7 +2193,7 @@ The following should **not** be guessed before `IMPLEMENTATION_PLAN.md` / `DECIS
 | --- | --- | --- |
 | TS-01 | Exact Laravel major/minor version | dependency/runtime baseline |
 | TS-02 | PHP version | runtime compatibility |
-| TS-03 | Primary login credential and phone verification method | auth architecture |
+| TS-03 | OTP/phone-verification provider; phone + password login is locked by DEC-P01 | verification infrastructure |
 | TS-04 | Exact admin permission/MFA implementation | security |
 | TS-05 | Hosting provider/domain | deployment |
 | TS-06 | S3-compatible storage provider | file architecture |

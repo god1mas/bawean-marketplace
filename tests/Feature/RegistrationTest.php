@@ -78,6 +78,22 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
+    public function test_bcrypt_shaped_password_is_hashed_as_a_plaintext_literal(): void
+    {
+        $literal = Hash::make('x');
+
+        $this->post(route('register.store'), array_replace($this->validInput(), [
+            'password' => $literal,
+            'password_confirmation' => $literal,
+        ]))->assertRedirect('/')->assertSessionHasNoErrors();
+
+        $user = User::sole();
+        $this->assertNotSame($literal, $user->password);
+        $this->assertTrue(Hash::check($literal, $user->password));
+        $this->assertFalse(Hash::check('x', $user->password));
+        $this->assertAuthenticatedAs($user);
+    }
+
     #[DataProvider('invalidInputs')]
     public function test_invalid_registration_is_rejected_without_creating_or_authenticating_a_user(array $override, string $field): void
     {

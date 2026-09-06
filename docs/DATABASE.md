@@ -196,6 +196,34 @@ konvensi lokasi seller_profiles, tanpa tabel wilayah baru. Lokasi akun adalah
 lokasi umum pengguna; lokasi publik/operasional penjual akan diatur terpisah saat
 seller activation. Registrasi tidak membuat seller_profile.
 
+### Tabel pendukung Phase 1.7: password_recovery_challenges
+
+Menyimpan challenge pemulihan password berbasis nomor terverifikasi, terpisah
+dari `password_reset_tokens` bawaan Laravel yang memakai email. Migration:
+`2026_09_06_000001_create_password_recovery_challenges_table.php`.
+
+| Kolom | Tipe MySQL | Aturan | Kegunaan |
+| --- | --- | --- | --- |
+| user_id | bigint unsigned | PK, FK ke users.id, ON DELETE CASCADE | Maksimal satu challenge per akun; mengikuti hard delete akun. |
+| phone | varchar(20) | wajib | Snapshot nomor E.164; token harus cocok dengan identitas ini saat reset. |
+| token_hash | char(64) | wajib | SHA-256 dari token acak 256-bit; token plaintext tidak disimpan di database. |
+| expires_at | timestamp | wajib, indexed | Batas penggunaan; default 15 menit dari penerbitan, dikonfigurasi di config/recovery.php. |
+| created_at | timestamp | wajib | Waktu penerbitan challenge. |
+
+Lifecycle implementasi yang diotorisasi pada Phase 1.7:
+
+- Hanya akun aktif, tidak soft-deleted, dengan `phone_verified_at` terisi yang
+  eligible pada request maupun reset. Recovery tidak mengubah status moderasi.
+- Request baru mengganti challenge sebelumnya sehingga token lama tidak berlaku.
+- Reset memeriksa kecocokan user/phone, hash token, dan expiry. Token ditolak
+  ketika waktu sekarang mencapai atau melewati `expires_at`.
+- Row lock dan transaksi menyatukan perubahan password, penghapusan challenge
+  single-use, rotasi remember token, dan penghapusan session database lama akun.
+- Jika notifier tidak mengirim atau gagal, challenge untuk token tersebut
+  dihapus tanpa menghapus challenge lebih baru yang mungkin sudah terbit.
+- Notifier tetap provider-agnostic; default delivery dinonaktifkan sampai adapter
+  disetujui. Token plaintext tidak dicatat ke log.
+
 ## 6.2 seller_profiles
 
 Profil publik penjual pribadi atau merchant, termasuk lokasi, nomor WhatsApp, badge verifikasi, dan cache reputasi.

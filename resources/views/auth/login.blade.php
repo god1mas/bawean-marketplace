@@ -12,6 +12,9 @@
         <a href="/" class="inline-flex min-h-11 items-center font-semibold text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Bawean Marketplace</a>
         <h1 class="mt-6 text-2xl font-bold leading-8 sm:text-3xl">Masuk ke akun</h1>
         <p class="mt-2 text-muted">Gunakan nomor WhatsApp yang Anda daftarkan.</p>
+        @if (session('status'))
+            <p role="status" class="mt-4">{{ session('status') }}</p>
+        @endif
 
         @if ($errors->any())
             <div role="alert" tabindex="-1" x-data x-init="$el.focus()" class="mt-6 border-l-4 border-danger p-4 focus-visible:outline-2 focus-visible:outline-danger">
@@ -49,6 +52,7 @@
                 <span x-text="submitting ? 'Memproses…' : 'Masuk'">Masuk</span>
             </button>
         </form>
+        <a href="{{ route('password.request') }}" class="mt-4 inline-flex min-h-11 items-center text-primary-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Lupa kata sandi?</a>
         <p class="mt-6 text-muted">Belum punya akun? <a href="{{ route('register') }}" class="inline-flex min-h-11 items-center font-semibold text-primary-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Daftar akun</a></p>
     </main>
 </body>

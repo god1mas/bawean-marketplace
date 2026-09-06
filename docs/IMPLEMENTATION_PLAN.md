@@ -364,7 +364,9 @@ Minimum:
 - timestamps;
 - soft delete.
 
-Do not lock the primary credential strategy yet.
+Primary identity is locked by DEC-P01: WhatsApp-capable mobile phone number +
+password, with optional email. The OTP/phone-verification provider remains
+pending and configurable.
 
 ---
 

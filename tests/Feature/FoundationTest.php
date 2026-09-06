@@ -39,7 +39,7 @@ class FoundationTest extends TestCase
         }
 
         $this->assertFalse(Schema::hasTable('products'));
-        $this->assertDatabaseCount('migrations', 3);
+        $this->assertDatabaseCount('migrations', 4);
         $this->assertDatabaseHas('migrations', [
             'migration' => '0001_01_01_000000_create_users_table',
         ]);

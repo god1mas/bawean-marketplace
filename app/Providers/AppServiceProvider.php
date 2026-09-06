@@ -2,9 +2,15 @@
 
 namespace App\Providers;
 
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
+use App\Models\User;
+use App\Services\Identity\DisabledPasswordRecoveryNotifier;
 use App\Services\Identity\IndonesianMobileNumber;
+use App\Services\Identity\PasswordRecoveryNotifier;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(PasswordRecoveryNotifier::class, DisabledPasswordRecoveryNotifier::class);
     }
 
     /**
@@ -23,6 +29,29 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        foreach (['recovery-request', 'recovery-reset'] as $name) {
+            RateLimiter::for($name, function (Request $request): array {
+                $phone = $request->input('phone');
+                $normalized = is_string($phone) ? IndonesianMobileNumber::normalize($phone) : null;
+                $response = fn (Request $request, array $headers) => response(
+                    'Terlalu banyak percobaan. Coba lagi sebentar.', 429, $headers,
+                );
+
+                return [
+                    Limit::perMinute(20)->by('ip:'.hash('sha256', (string) $request->ip()))->response($response),
+                    Limit::perMinute(5)->by('identity:'.hash('sha256', ($normalized ?? 'invalid').'|'.$request->ip()))->response($response),
+                ];
+            });
+        }
+
+        Gate::define('access-admin', function (User $user): bool {
+            $user = $user->fresh();
+
+            return $user !== null && ! $user->trashed()
+                && $user->status === UserStatus::Active
+                && $user->role === UserRole::Admin;
+        });
+
         RateLimiter::for('login', function (Request $request): array {
             $phone = $request->input('phone');
             $normalized = is_string($phone) ? IndonesianMobileNumber::normalize($phone) : null;
