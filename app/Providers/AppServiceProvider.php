@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Models\Product;
 use App\Models\User;
+use App\Policies\ProductPolicy;
 use App\Services\Identity\DisabledPasswordRecoveryNotifier;
 use App\Services\Identity\IndonesianMobileNumber;
 use App\Services\Identity\PasswordRecoveryNotifier;
@@ -29,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Product::class, ProductPolicy::class);
+
         foreach (['recovery-request', 'recovery-reset'] as $name) {
             RateLimiter::for($name, function (Request $request): array {
                 $phone = $request->input('phone');

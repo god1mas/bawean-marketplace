@@ -18,6 +18,7 @@
 
         <div class="hidden items-center gap-2 md:flex">
             @auth
+                <x-ui.action-link href="{{ route('seller.profile.create') }}" variant="ghost">Jual</x-ui.action-link>
                 <span class="max-w-40 truncate px-2 text-sm text-muted" title="{{ auth()->user()->name }}">{{ auth()->user()->name }}</span>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
@@ -48,6 +49,7 @@
             <x-container class="py-3">
                 <div>
                     <p class="truncate px-3 pb-2 text-sm text-muted">{{ auth()->user()->name }}</p>
+                    <x-ui.action-link href="{{ route('seller.profile.create') }}" variant="ghost" class="w-full justify-start">Jual</x-ui.action-link>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <x-ui.button type="submit" variant="ghost" class="w-full justify-start">Keluar</x-ui.button>

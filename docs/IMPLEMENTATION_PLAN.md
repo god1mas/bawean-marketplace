@@ -946,6 +946,11 @@ member
 
 No second account.
 
+Activation requires explicit seller-policy acceptance. Persist it separately
+as server-controlled `seller_policy_accepted_at` and `seller_policy_version`;
+do not reuse registration `users.consent_at`. Development copy/version remains
+explicitly non-final until DEC-P09 is resolved.
+
 ---
 
 ## 9.2 Seller dashboard

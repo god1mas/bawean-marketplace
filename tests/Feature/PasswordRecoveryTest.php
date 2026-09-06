@@ -239,7 +239,10 @@ class PasswordRecoveryTest extends TestCase
     {
         $this->assertTrue(Schema::hasTable('password_recovery_challenges'));
         $this->assertTrue(Schema::hasIndex('password_recovery_challenges', ['user_id'], 'primary'));
-        $this->artisan('migrate:rollback', ['--step' => 1, '--no-interaction' => true])->assertSuccessful();
+        $this->artisan('migrate:rollback', [
+            '--path' => 'database/migrations/2026_09_06_000001_create_password_recovery_challenges_table.php',
+            '--no-interaction' => true,
+        ])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('password_recovery_challenges'));
         $this->assertTrue(Schema::hasTable('users'));
         $this->artisan('migrate', ['--no-interaction' => true])->assertSuccessful();

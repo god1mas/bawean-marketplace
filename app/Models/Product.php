@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ProductCondition;
+use App\Enums\ProductListingSpace;
+use App\Enums\ProductModerationStatus;
+use App\Enums\ProductStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+#[Fillable([
+    'category_id',
+    'listing_space',
+    'title',
+    'description',
+    'price',
+    'condition',
+    'stock_quantity',
+    'unit',
+    'district',
+    'village',
+    'fulfillment_modes',
+])]
+class Product extends Model
+{
+    use SoftDeletes;
+
+    protected $attributes = [
+        'status' => ProductStatus::Draft->value,
+        'moderation_status' => ProductModerationStatus::None->value,
+        'is_featured' => false,
+        'view_count' => 0,
+    ];
+
+    public function sellerProfile(): BelongsTo
+    {
+        return $this->belongsTo(SellerProfile::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function primaryImage(): HasOne
+    {
+        return $this->hasOne(ProductImage::class)->where('is_primary', true);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'listing_space' => ProductListingSpace::class,
+            'condition' => ProductCondition::class,
+            'status' => ProductStatus::class,
+            'moderation_status' => ProductModerationStatus::class,
+            'fulfillment_modes' => 'array',
+            'price' => 'integer',
+            'stock_quantity' => 'integer',
+            'published_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'renewed_at' => 'datetime',
+            'is_featured' => 'boolean',
+            'view_count' => 'integer',
+        ];
+    }
+}

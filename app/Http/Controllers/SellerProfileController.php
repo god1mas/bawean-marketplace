@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\SellerType;
+use App\Enums\SellerVerificationStatus;
+use App\Http\Requests\ActivateSellerRequest;
+use App\Models\SellerProfile;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class SellerProfileController extends Controller
+{
+    public function create(Request $request): View
+    {
+        $profile = SellerProfile::withTrashed()->where('user_id', $request->user()->id)->first();
+
+        return view('seller.profile', compact('profile'));
+    }
+
+    public function store(ActivateSellerRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $existing = SellerProfile::withTrashed()->where('user_id', $user->id)->first();
+
+        if ($existing !== null) {
+            return redirect()->route('seller.profile.create')->with(
+                'status',
+                $existing->trashed() ? 'Profil penjual tidak dapat diaktifkan saat ini.' : 'Profil penjual Anda sudah aktif.',
+            );
+        }
+
+        $version = (string) config('seller.policy_version');
+        if ($version === '' || mb_strlen($version) > 50) {
+            throw new \LogicException('Seller policy version configuration is invalid.');
+        }
+
+        $profile = $user->sellerProfile()->make($request->safe()->only([
+            'display_name',
+            'bio',
+            'whatsapp_number',
+            'district',
+            'village',
+            'address_text',
+        ]));
+        $profile->slug = $this->uniqueSlug($profile->display_name);
+        $profile->seller_type = SellerType::Personal;
+        $profile->verification_status = SellerVerificationStatus::Unverified;
+        $profile->seller_policy_accepted_at = now();
+        $profile->seller_policy_version = $version;
+
+        try {
+            $profile->save();
+        } catch (UniqueConstraintViolationException) {
+            if (SellerProfile::withTrashed()->where('user_id', $user->id)->exists()) {
+                return redirect()->route('seller.profile.create')->with('status', 'Profil penjual Anda sudah tersedia.');
+            }
+
+            $profile->slug = $this->uniqueSlug($profile->display_name, Str::lower(Str::random(6)));
+            $profile->save();
+        }
+
+        return redirect()->route('seller.profile.create')->with('status', 'Profil penjual berhasil diaktifkan.');
+    }
+
+    private function uniqueSlug(string $displayName, ?string $suffix = null): string
+    {
+        $base = Str::slug($displayName) ?: 'penjual';
+        $candidate = $suffix === null ? $base : $base.'-'.$suffix;
+        $number = 2;
+
+        while (SellerProfile::withTrashed()->where('slug', $candidate)->exists()) {
+            $candidate = $base.'-'.$number;
+            $number++;
+        }
+
+        return $candidate;
+    }
+}

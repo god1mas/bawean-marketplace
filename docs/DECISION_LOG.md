@@ -1559,6 +1559,24 @@ This resolves the PRD AUTH-01 / Implementation Plan 5.3 location requirement
 missing from the earlier users schema. DATABASE.md and registration/schema tests
 must reflect this clarification. No marketplace, seller, or login scope is added.
 
+## Phase 3.6 clarification — seller policy consent
+
+**Date:** 6 September 2026
+
+**Status:** LOCKED by explicit Product Owner instruction
+
+- Seller policy consent is separate from registration consent. Registration
+  continues to use `users.consent_at`.
+- `seller_profiles.seller_policy_accepted_at` stores the server-assigned
+  acceptance timestamp and `seller_profiles.seller_policy_version` stores the
+  server-assigned policy version.
+- Both columns are nullable for existing/non-activated data, but seller
+  activation requires explicit acceptance and writes both values server-side.
+- The client cannot choose the timestamp or policy version.
+- Development may use an explicitly non-final version such as `v1-dev` and
+  non-final placeholder copy. DEC-P09 remains a blocker before public release;
+  final legal copy and its final version require approval before production.
+
 ## 13. Next Step
 
 The next artifact should be:

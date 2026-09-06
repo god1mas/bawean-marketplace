@@ -246,7 +246,14 @@ Profil publik penjual pribadi atau merchant, termasuk lokasi, nomor WhatsApp, ba
 | rating_average | decimal(3,2) | default 0 | Cache rata-rata rating yang terlihat publik. |
 | rating_count | int unsigned | default 0 | Jumlah rating yang terlihat publik. |
 | last_active_at | timestamp | nullable | Indikator aktivitas penjual. |
+| seller_policy_accepted_at | timestamp | nullable | Waktu persetujuan kebijakan penjual, ditetapkan server saat aktivasi. |
+| seller_policy_version | varchar(50) | nullable | Versi kebijakan penjual yang disetujui, ditetapkan server; versi development bukan copy legal final. |
 | timestamps / deleted_at | timestamp | wajib/nullable | Audit dan soft delete. |
+
+Seller policy consent tidak memakai `users.consent_at`. Aktivasi seller wajib
+menerima persetujuan eksplisit, lalu server mengisi timestamp dan version.
+Client tidak boleh mengirim nilai timestamp/version. DEC-P09 tetap memblokir
+rilis publik sampai copy dan versi legal final disetujui.
 
 ## 6.3 categories
 
@@ -283,7 +290,8 @@ Tabel pusat katalog. Satu struktur digunakan untuk produk UMKM dan barang Pasar 
 | unit | varchar(30) | nullable | pcs, bungkus, kilogram, layanan, dan sebagainya. |
 | district / village | varchar | wajib | Snapshot lokasi listing agar pencarian stabil. |
 | fulfillment_modes | json | wajib | Pilihan cod, pickup, local_delivery. |
-| status | varchar(25) | default draft | draft, active, sold, out_of_stock, expired, suspended, archived. |
+| status | varchar(25) | default draft | Lifecycle komersial: draft, active, out_of_stock, sold, expired, archived. |
+| moderation_status | varchar(25) | default none, indexed | State moderasi terpisah: none, pending_review, revision_required, suspended, rejected. |
 | published_at | timestamp | nullable | Saat pertama kali tayang. |
 | expires_at | timestamp | nullable, indexed | Wajib untuk Pasar; published_at + 30 hari. |
 | renewed_at | timestamp | nullable | Terakhir diperpanjang oleh penjual. |
@@ -437,7 +445,7 @@ Audit tindakan admin terhadap merchant, listing, rating, dan laporan.
 | Penjual menandai terjual | sold | Tidak tampil di hasil aktif, tetapi tetap ada di dashboard dan histori. |
 | Melewati 30 hari | expired | Scheduler harian mengubah listing active menjadi expired. |
 | Penjual memperpanjang | active | expires_at=now+30 hari dan renewed_at=now; foto/data dapat diperbarui. |
-| Laporan serius | suspended | Admin dapat menangguhkan sementara; tidak otomatis hilang hanya karena satu laporan. |
+| Laporan serius | moderation_status=suspended | Admin dapat menangguhkan sementara tanpa mencampur state moderasi dengan lifecycle komersial; tidak otomatis hilang hanya karena satu laporan. |
 | Penjual mengarsipkan | archived | Listing disembunyikan tanpa menghapus data. |
 
 ## 8.2 Katalog UMKM
@@ -638,13 +646,17 @@ Kesiapan tahap berikutnya Dengan dokumen ini, tahap Database Design selesai. Lan
 
 | Entitas | Status | Arti |
 | --- | --- | --- |
-| Product | draft | Belum terlihat publik. |
-| Product | active | Tampil di katalog/pencarian. |
-| Product | sold | Ditandai terjual oleh penjual. |
-| Product | out_of_stock | Stok habis; dapat tetap tampil dengan label. |
-| Product | expired | Masa 30 hari Pasar selesai. |
-| Product | suspended | Ditangguhkan admin. |
-| Product | archived | Disembunyikan pemilik/admin. |
+| Product lifecycle | draft | Belum terlihat publik. |
+| Product lifecycle | active | Tampil di katalog/pencarian hanya ketika moderation_status=none. |
+| Product lifecycle | out_of_stock | Stok habis; tidak termasuk hasil active default. |
+| Product lifecycle | sold | Ditandai terjual oleh penjual. |
+| Product lifecycle | expired | Masa 30 hari Pasar selesai. |
+| Product lifecycle | archived | Disembunyikan pemilik/admin. |
+| Product moderation | none | Tidak ada state moderasi yang memblokir publikasi. |
+| Product moderation | pending_review | Menunggu tinjauan sesuai rule yang berlaku. |
+| Product moderation | revision_required | Memerlukan revisi sebelum dapat diterbitkan. |
+| Product moderation | suspended | Ditangguhkan admin dan tidak tampil publik. |
+| Product moderation | rejected | Ditolak dan tidak tampil publik. |
 | Verification | pending | Pengajuan diterima. |
 | Verification | reviewing | Sedang diperiksa admin. |
 | Verification | approved | Merchant disetujui. |

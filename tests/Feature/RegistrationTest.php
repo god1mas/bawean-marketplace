@@ -9,7 +9,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -67,7 +66,7 @@ class RegistrationTest extends TestCase
         $this->assertNotSame($oldToken, session()->token());
         $this->assertDatabaseMissing('sessions', ['id' => $oldId]);
         $this->assertDatabaseHas('sessions', ['id' => $newId, 'user_id' => $user->id]);
-        $this->assertFalse(Schema::hasTable('seller_profiles'));
+        $this->assertDatabaseCount('seller_profiles', 0);
 
         // Resolve auth from the new cookie, rather than a cached guard instance.
         app('auth')->forgetGuards();

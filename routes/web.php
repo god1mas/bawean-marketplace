@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\SellerProfileController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,3 +23,8 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/keluar', [SessionController::class, 'destroy'])->middleware('auth')->name('logout');
+
+Route::middleware(['auth', 'auth.active'])->group(function () {
+    Route::get('/seller', [SellerProfileController::class, 'create'])->name('seller.profile.create');
+    Route::post('/seller', [SellerProfileController::class, 'store'])->name('seller.profile.store');
+});
