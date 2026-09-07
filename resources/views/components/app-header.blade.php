@@ -10,16 +10,31 @@
 
         <nav aria-label="Navigasi utama" class="hidden items-center gap-1 md:flex">
             <a href="{{ route('home') }}" @class([
-                'inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
+                'inline-flex min-h-11 items-center whitespace-nowrap rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
                 'bg-primary-50 text-primary-800' => request()->routeIs('home'),
                 'text-muted' => ! request()->routeIs('home'),
             ]) @if (request()->routeIs('home')) aria-current="page" @endif>Beranda</a>
+            <a href="{{ route('marketplace.umkm') }}" @class([
+                'inline-flex min-h-11 items-center whitespace-nowrap rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
+                'bg-primary-50 text-primary-800' => request()->routeIs('marketplace.umkm'),
+                'text-muted' => ! request()->routeIs('marketplace.umkm'),
+            ]) @if (request()->routeIs('marketplace.umkm')) aria-current="page" @endif>UMKM</a>
+            <a href="{{ route('marketplace.pasar') }}" @class([
+                'inline-flex min-h-11 items-center whitespace-nowrap rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
+                'bg-primary-50 text-primary-800' => request()->routeIs('marketplace.pasar'),
+                'text-muted' => ! request()->routeIs('marketplace.pasar'),
+            ]) @if (request()->routeIs('marketplace.pasar')) aria-current="page" @endif>Pasar Bawean</a>
+            <a href="{{ route('marketplace.search') }}" @class([
+                'inline-flex min-h-11 items-center whitespace-nowrap rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
+                'bg-primary-50 text-primary-800' => request()->routeIs('marketplace.search'),
+                'text-muted' => ! request()->routeIs('marketplace.search'),
+            ]) @if (request()->routeIs('marketplace.search')) aria-current="page" @endif>Cari</a>
         </nav>
 
         <div class="hidden items-center gap-2 md:flex">
             @auth
                 <x-ui.action-link href="{{ route('seller.profile.create') }}" variant="ghost">Jual</x-ui.action-link>
-                <span class="max-w-40 truncate px-2 text-sm text-muted" title="{{ auth()->user()->name }}">{{ auth()->user()->name }}</span>
+                <span class="hidden max-w-40 truncate px-2 text-sm text-muted xl:block" title="{{ auth()->user()->name }}">{{ auth()->user()->name }}</span>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <x-ui.button type="submit" variant="ghost">Keluar</x-ui.button>

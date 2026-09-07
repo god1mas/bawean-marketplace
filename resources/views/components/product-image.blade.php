@@ -1,9 +1,13 @@
-@props(['src' => null, 'alt' => '', 'href' => null])
+@props(['src' => null, 'alt' => '', 'href' => null, 'layout' => 'card'])
 
 @php($tag = $href ? 'a' : 'div')
 
 <{{ $tag }} @if ($href) href="{{ $href }}" @endif
-    {{ $attributes->class('flex aspect-4/3 w-full items-center justify-center overflow-hidden bg-surface text-muted') }}>
+    {{ $attributes->class([
+        'flex items-center justify-center overflow-hidden bg-surface text-muted',
+        'aspect-4/3 w-32 shrink-0 sm:w-44' => $layout === 'row',
+        'aspect-4/3 w-full' => $layout !== 'row',
+    ]) }}>
     @if ($src)
         <img src="{{ $src }}" alt="{{ $alt }}" class="size-full object-cover" loading="lazy" decoding="async">
     @else

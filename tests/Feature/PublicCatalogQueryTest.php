@@ -236,6 +236,65 @@ class PublicCatalogQueryTest extends TestCase
         $this->assertFalse($loaded->relationLoaded('images'));
     }
 
+    public function test_public_detail_eager_loads_ordered_images_and_safe_relations_without_n_plus_one(): void
+    {
+        $seller = $this->createVerifiedMerchant();
+        $product = $this->createPublicProduct($seller, ProductListingSpace::Umkm);
+        $this->createProductImage($product, path: 'products/testing/second.webp', sortOrder: 2);
+        $this->createProductImage($product, path: 'products/testing/first.webp', primary: true, sortOrder: 1);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $loaded = app(PublicCatalogQuery::class)->findProductBySlug($product->slug);
+        $queriesAfterLoad = count(DB::getQueryLog());
+        $loaded->sellerProfile->display_name;
+        $loaded->category->name;
+        $paths = $loaded->images->pluck('path')->all();
+
+        $this->assertSame($queriesAfterLoad, count(DB::getQueryLog()));
+        $this->assertLessThanOrEqual(4, $queriesAfterLoad);
+        $this->assertSame([
+            'products/testing/first.webp',
+            'products/testing/second.webp',
+        ], $paths);
+        $this->assertArrayNotHasKey('address_text', $loaded->sellerProfile->getAttributes());
+        $this->assertArrayNotHasKey('seller_policy_version', $loaded->sellerProfile->getAttributes());
+        $this->assertFalse($loaded->sellerProfile->relationLoaded('user'));
+    }
+
+    public function test_public_seller_and_product_page_queries_remain_eager_and_public_safe(): void
+    {
+        $seller = $this->createSeller();
+        $this->createPublicProduct($seller);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $loadedSeller = app(PublicCatalogQuery::class)->findSellerBySlug($seller->slug);
+        $products = app(PublicCatalogQuery::class)->paginate(seller: $loadedSeller);
+        $queriesAfterLoad = count(DB::getQueryLog());
+        $products->each(function (Product $product): void {
+            $product->sellerProfile->display_name;
+            $product->category->name;
+            $product->primaryImage?->path;
+        });
+
+        $this->assertSame($queriesAfterLoad, count(DB::getQueryLog()));
+        $this->assertLessThanOrEqual(6, $queriesAfterLoad);
+        $this->assertSame([
+            'id',
+            'display_name',
+            'slug',
+            'seller_type',
+            'bio',
+            'district',
+            'village',
+            'verification_status',
+            'rating_average',
+            'rating_count',
+        ], array_keys($loadedSeller->getAttributes()));
+        $this->assertFalse($loadedSeller->relationLoaded('user'));
+    }
+
     private function createVerifiedMerchant(): SellerProfile
     {
         $seller = $this->createSeller();

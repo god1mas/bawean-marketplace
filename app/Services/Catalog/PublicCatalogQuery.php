@@ -10,16 +10,57 @@ use App\Enums\ProductStatus;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
 use App\Enums\UserStatus;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\SellerProfile;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class PublicCatalogQuery
 {
     private const DEFAULT_PAGE_SIZE = 12;
 
     private const MAX_PAGE_SIZE = 48;
+
+    /**
+     * Return active categories that can be used in a public marketplace filter.
+     *
+     * @return Collection<int, Category>
+     */
+    public function categories(?ProductListingSpace $space = null, ?int $limit = null): Collection
+    {
+        $query = Category::query()
+            ->select(['id', 'name', 'slug', 'marketplace_scope'])
+            ->where('is_active', true);
+
+        if ($space !== null) {
+            $query->whereIn('marketplace_scope', [
+                CategoryMarketplaceScope::All,
+                CategoryMarketplaceScope::from($space->value),
+            ]);
+        }
+
+        $query->orderBy('sort_order')->orderBy('name');
+
+        if ($limit !== null) {
+            $query->limit(max(1, min($limit, 12)));
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Return a small eager-loaded preview for the homepage.
+     *
+     * @return Collection<int, Product>
+     */
+    public function preview(ProductListingSpace $space, int $limit = 4): Collection
+    {
+        return $this->build(space: $space, sort: CatalogSort::Latest)
+            ->limit(max(1, min($limit, 8)))
+            ->get();
+    }
 
     /**
      * Build a public-safe product-card query.
@@ -31,6 +72,7 @@ class PublicCatalogQuery
         int|string|null $category = null,
         SellerProfile|int|null $seller = null,
         CatalogSort|string|null $sort = null,
+        ?string $search = null,
     ): Builder {
         $query = Product::query()
             ->select([
@@ -77,6 +119,7 @@ class PublicCatalogQuery
             : $this->applySpaceVisibility($query, $space);
 
         $this->applyCategoryFilter($query, $category);
+        $this->applySearchFilter($query, $search);
 
         if ($seller !== null) {
             $query->where('seller_profile_id', $seller instanceof SellerProfile ? $seller->getKey() : $seller);
@@ -94,10 +137,64 @@ class PublicCatalogQuery
         SellerProfile|int|null $seller = null,
         CatalogSort|string|null $sort = null,
         int $perPage = self::DEFAULT_PAGE_SIZE,
+        ?string $search = null,
     ): LengthAwarePaginator {
-        return $this->build($space, $category, $seller, $sort)
+        return $this->build($space, $category, $seller, $sort, $search)
             ->paginate(max(1, min($perPage, self::MAX_PAGE_SIZE)))
             ->withQueryString();
+    }
+
+    public function findProductBySlug(string $slug): Product
+    {
+        return $this->build()
+            ->select([
+                'id',
+                'seller_profile_id',
+                'category_id',
+                'listing_space',
+                'title',
+                'slug',
+                'description',
+                'price',
+                'condition',
+                'stock_quantity',
+                'unit',
+                'district',
+                'village',
+                'fulfillment_modes',
+                'updated_at',
+            ])
+            ->without('primaryImage')
+            ->with(['images' => fn ($query) => $query->select([
+                'id',
+                'product_id',
+                'disk',
+                'path',
+                'alt_text',
+                'sort_order',
+            ])])
+            ->where('slug', $slug)
+            ->firstOrFail();
+    }
+
+    public function findSellerBySlug(string $slug): SellerProfile
+    {
+        return SellerProfile::query()
+            ->select([
+                'id',
+                'display_name',
+                'slug',
+                'seller_type',
+                'bio',
+                'district',
+                'village',
+                'verification_status',
+                'rating_average',
+                'rating_count',
+            ])
+            ->whereHas('user', fn (Builder $query) => $query->where('status', UserStatus::Active))
+            ->where('slug', $slug)
+            ->firstOrFail();
     }
 
     /**
@@ -148,6 +245,24 @@ class PublicCatalogQuery
         } elseif (is_string($category) && $category !== '') {
             $query->whereHas('category', fn (Builder $query) => $query->where('slug', $category));
         }
+    }
+
+    /**
+     * @param  Builder<Product>  $query
+     */
+    private function applySearchFilter(Builder $query, ?string $search): void
+    {
+        if ($search === null || $search === '') {
+            return;
+        }
+
+        $like = '%'.addcslashes($search, '\\%_').'%';
+
+        $query->where(function (Builder $query) use ($search, $like): void {
+            $query->whereFullText(['title', 'description'], $search)
+                ->orWhereHas('sellerProfile', fn (Builder $query) => $query->where('display_name', 'like', $like))
+                ->orWhereHas('category', fn (Builder $query) => $query->where('name', 'like', $like));
+        });
     }
 
     /**

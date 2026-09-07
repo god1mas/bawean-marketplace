@@ -7,12 +7,17 @@
     'href' => null,
     'condition' => null,
     'unavailable' => false,
+    'layout' => 'card',
 ])
 
-<x-ui.surface as="article" {{ $attributes->class('flex h-full min-w-0 flex-col overflow-hidden') }}>
-    <x-product-image :src="$image" :alt="$imageAlt ?? $name" :href="$href" @class(['opacity-60' => $unavailable]) />
+<x-ui.surface as="article" {{ $attributes->class([
+    'flex h-full min-w-0 overflow-hidden',
+    'flex-row items-stretch' => $layout === 'row',
+    'flex-col' => $layout !== 'row',
+]) }}>
+    <x-product-image :src="$image" :alt="$imageAlt ?? $name" :href="$href" :layout="$layout" @class(['opacity-60' => $unavailable]) />
 
-    <div class="flex flex-1 flex-col p-3 md:p-4">
+    <div class="flex min-w-0 flex-1 flex-col p-3 md:p-4">
         @if (isset($badge) || $condition || $unavailable)
             <div class="mb-2 flex flex-wrap gap-1">
                 {{ $badge ?? '' }}

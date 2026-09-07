@@ -5,6 +5,7 @@
     'rating' => null,
     'ratingCount' => null,
     'href' => null,
+    'as' => 'span',
 ])
 
 <div {{ $attributes->class('min-w-0') }}>
@@ -12,7 +13,7 @@
         @if ($href)
             <a href="{{ $href }}" class="min-w-0 break-words font-semibold text-ink hover:text-primary-800 hover:underline">{{ $name }}</a>
         @else
-            <span class="min-w-0 break-words font-semibold text-ink">{{ $name }}</span>
+            <{{ $as }} class="min-w-0 break-words font-semibold text-ink">{{ $name }}</{{ $as }}>
         @endif
 
         @if ($verified)

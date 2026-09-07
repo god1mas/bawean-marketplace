@@ -244,6 +244,13 @@ Queue/cache : Redis where available, database fallback for pilot
 Deployment  : HTTPS + reverse proxy + staging + production + CI/CD
 ```
 
+### Canonical local runtime
+
+- Jalankan PHP melalui `.local/php/php.exe` (PHP 8.4.x), bukan instalasi PHP global.
+- Gunakan MySQL 8.4.11 pada `127.0.0.1:3307`; jangan gunakan instance MySQL 8.0 pada port 3306.
+- Database development adalah `bawean_marketplace` dan database test adalah `bawean_marketplace_test`.
+- Operasi migration destruktif hanya boleh dijalankan pada database test yang sudah diverifikasi.
+
 ### Architecture rule
 
 **Do not start with microservices.**

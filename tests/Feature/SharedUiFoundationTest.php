@@ -36,13 +36,16 @@ class SharedUiFoundationTest extends TestCase
         $response = $this->get('/')->assertOk()
             ->assertSee('href="'.route('login').'"', false)
             ->assertSee('href="'.route('register').'"', false)
+            ->assertSee('href="'.route('marketplace.umkm').'"', false)
+            ->assertSee('href="'.route('marketplace.pasar').'"', false)
+            ->assertSee('href="'.route('marketplace.search').'"', false)
             ->assertSee('mobile-bottom-nav fixed', false)
             ->assertSee('md:hidden', false)
             ->assertSee('Halaman saat ini')
             ->assertDontSee('id="mobile-account-actions"', false)
             ->assertDontSee('action="'.route('logout').'"', false);
 
-        foreach (['UMKM', 'Pasar Bawean', 'Cari', 'Favorit'] as $unavailableDestination) {
+        foreach (['Favorit'] as $unavailableDestination) {
             $response->assertDontSee('>'.$unavailableDestination.'</a>', false);
         }
     }
