@@ -653,6 +653,28 @@ Charts are secondary and only allowed when actionable.
 
 ---
 
+### DEC-025 — Product form uses explicit draft saving in v1
+
+**Status:** `LOCKED`
+**Date:** 7 September 2026
+**Owner:** Product Owner
+
+**Decision**
+
+For Bawean Marketplace v1:
+
+- product create/edit uses a single-page form;
+- explicit **Simpan Draft** is the supported draft mechanism;
+- autosave is not required;
+- a multi-step product creation wizard is not required.
+
+Autosave and a product creation wizard may be reconsidered only as post-v1 UX
+improvements based on actual seller usage or research. This decision supersedes
+older requirements in `PRD.md`, `DESIGN_SYSTEM.md`, `USER_FLOW.md`, and
+`IMPLEMENTATION_PLAN.md` that mandated autosave or a product creation wizard.
+
+---
+
 ## 4. Clarifications and Document Conflicts
 
 ### CONFLICT-001 — Reporting login requirement vs guest reporting

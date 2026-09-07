@@ -976,27 +976,20 @@ No decorative chart requirement.
 Requirements:
 
 - mobile-first form;
-- autosave;
+- single-page create/edit form;
+- explicit save draft and explicit publish actions;
+- server-side validation;
 - validation persistence;
 - upload failure must not clear other fields.
 
 ---
 
-## 9.4 Product creation wizard
+## 9.4 Product creation form
 
 **Status:** `READY`
 
-Steps:
-
-```text
-1. basic
-2. photos
-3. details
-4. transaction
-5. preview
-```
-
-Select marketplace space before category.
+Use a single-page, mobile-first create/edit form. Select marketplace space
+before category. Draft and publish remain separate explicit actions.
 
 ---
 
@@ -2086,7 +2079,7 @@ Deliver:
 - seller activation;
 - dashboard;
 - product form;
-- draft/autosave;
+- explicit draft saving;
 - image upload;
 - publish;
 - edit;

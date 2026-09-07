@@ -1,9 +1,11 @@
 # Bawean Marketplace
 
 Laravel monolith dengan Blade, Tailwind CSS, dan Alpine.js. Implementasi saat ini
-terbatas pada **Phase 0 — Project Foundation**, mengikuti Decision Gate #1 di
-[Decision Log](docs/DECISION_LOG.md). Halaman `/` merupakan placeholder sementara;
-`/up` adalah health endpoint Laravel. Fitur marketplace dan autentikasi belum dibuat.
+mencakup identity/access, design system, public marketplace, seller activation,
+seller dashboard, pengelolaan produk dan gambar, publishing, serta lifecycle
+listing Pasar sampai **Phase 5.10 — Seller Workspace & Product Management**.
+Phase 5 telah ditutup. Keputusan produk tetap mengikuti
+[Decision Log](docs/DECISION_LOG.md).
 
 ## Prasyarat
 
@@ -17,7 +19,7 @@ terbatas pada **Phase 0 — Project Foundation**, mengikuti Decision Gate #1 di
 | Database | MySQL 8.4 LTS, utf8mb4 |
 
 PHP memerlukan extension Laravel standar: Ctype, cURL, DOM, Fileinfo, Filter,
-Hash, Mbstring, OpenSSL, PCRE, PDO, Session, Tokenizer, XML, serta `pdo_mysql`.
+GD, Hash, Mbstring, OpenSSL, PCRE, PDO, Session, Tokenizer, XML, serta `pdo_mysql`.
 Aktifkan Zip untuk ekstraksi dependency Composer. Jangan memakai
 `--ignore-platform-reqs`. Pastikan CLI dan web server sama-sama memakai PHP 8.4.
 
@@ -78,6 +80,7 @@ timezone MySQL. Charset database yang sudah ada harus diperiksa tersendiri;
 ```sh
 php artisan key:generate
 php artisan migrate
+php artisan storage:link
 npm install
 npm run build
 php artisan serve --host=127.0.0.1 --port=8000

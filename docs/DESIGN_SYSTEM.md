@@ -600,8 +600,8 @@ Low-fidelity wireframe. Ukuran dan warna di dalam gambar adalah panduan struktur
 ## Keputusan interaksi
 
 - Tidak ada grafik pada rilis awal kecuali metrik benar-benar dapat ditindaklanjuti.
-- Form dibagi menjadi langkah pendek: dasar, foto, detail, transaksi, preview.
-- Draft tersimpan otomatis; error upload tidak menghapus field lain.
+- Form buat/edit produk memakai satu halaman yang mobile-first.
+- Draft disimpan melalui tindakan eksplisit **Simpan Draft**; error upload tidak menghapus field lain.
 - Ruang penjualan UMKM/Pasar dipilih sebelum kategori agar aturan listing tepat.
 # 18. Upgrade Merchant
 
@@ -789,8 +789,8 @@ ui-danger
 ### Seller dashboard and listing form
 
 - Dashboard is a work queue, not a chart showcase.
-- Form uses short steps: basic → photo → detail → transaction → preview.
-- Autosave draft.
+- Product create/edit uses a single-page, mobile-first form.
+- Draft is saved through the explicit **Simpan Draft** action.
 - Upload error does not clear other fields.
 - Select UMKM/Pasar space before category.
 

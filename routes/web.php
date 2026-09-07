@@ -3,6 +3,8 @@
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\PublicMarketplaceController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\SellerProductController;
+use App\Http\Controllers\SellerProductLifecycleController;
 use App\Http\Controllers\SellerProfileController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
@@ -34,4 +36,23 @@ Route::post('/keluar', [SessionController::class, 'destroy'])->middleware('auth'
 Route::middleware(['auth', 'auth.active'])->group(function () {
     Route::get('/seller', [SellerProfileController::class, 'create'])->name('seller.profile.create');
     Route::post('/seller', [SellerProfileController::class, 'store'])->name('seller.profile.store');
+    Route::get('/seller/produk', [SellerProductController::class, 'index'])->name('seller.products.index');
+    Route::get('/seller/produk/tambah', [SellerProductController::class, 'create'])->name('seller.products.create');
+    Route::post('/seller/produk', [SellerProductController::class, 'store'])->name('seller.products.store');
+    Route::get('/seller/produk/{product}/edit', [SellerProductController::class, 'edit'])
+        ->whereNumber('product')->name('seller.products.edit');
+    Route::put('/seller/produk/{product}', [SellerProductController::class, 'update'])
+        ->whereNumber('product')->name('seller.products.update');
+    Route::post('/seller/produk/{product}/terbitkan', [SellerProductLifecycleController::class, 'publish'])
+        ->whereNumber('product')->name('seller.products.publish');
+    Route::post('/seller/produk/{product}/stok-habis', [SellerProductLifecycleController::class, 'outOfStock'])
+        ->whereNumber('product')->name('seller.products.out-of-stock');
+    Route::post('/seller/produk/{product}/aktifkan', [SellerProductLifecycleController::class, 'reactivate'])
+        ->whereNumber('product')->name('seller.products.reactivate');
+    Route::post('/seller/produk/{product}/terjual', [SellerProductLifecycleController::class, 'sold'])
+        ->whereNumber('product')->name('seller.products.sold');
+    Route::post('/seller/produk/{product}/arsipkan', [SellerProductLifecycleController::class, 'archive'])
+        ->whereNumber('product')->name('seller.products.archive');
+    Route::post('/seller/produk/{product}/perpanjang', [SellerProductLifecycleController::class, 'renew'])
+        ->whereNumber('product')->name('seller.products.renew');
 });

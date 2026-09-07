@@ -1,6 +1,7 @@
 @php
     use App\Enums\ProductCondition;
     use App\Enums\ProductListingSpace;
+    use App\Enums\ProductStatus;
     use App\Enums\SellerType;
     use App\Enums\SellerVerificationStatus;
     use Illuminate\Support\Facades\Storage;
@@ -24,7 +25,7 @@
     $fulfillmentLabels = collect($product->fulfillment_modes)->map(fn ($mode) => match ($mode) {
         'cod' => 'COD',
         'pickup' => 'Ambil di lokasi',
-        'delivery' => 'Pengiriman',
+        'local_delivery' => 'Pengantaran lokal',
         default => null,
     })->filter();
 @endphp
@@ -73,6 +74,16 @@
             <h1 class="mt-3 break-words text-2xl font-bold text-ink md:text-3xl">{{ $product->title }}</h1>
             <p class="mt-3 text-2xl font-bold text-primary-800 tabular-nums">Rp{{ number_format($product->price, 0, ',', '.') }}</p>
             <x-location :name="$location" class="mt-3" />
+
+            @if ($product->status === ProductStatus::OutOfStock)
+                <x-ui.alert class="mt-5" variant="warning" title="Stok sedang habis">
+                    Produk ini masih dapat dilihat, tetapi saat ini belum tersedia.
+                </x-ui.alert>
+            @elseif ($product->status === ProductStatus::Sold)
+                <x-ui.alert class="mt-5" variant="warning" title="Produk sudah terjual">
+                    Listing ini tetap tersedia sebagai informasi, tetapi produk tidak lagi ditawarkan.
+                </x-ui.alert>
+            @endif
 
             <dl class="mt-6 grid gap-3 border-y border-border py-4 text-sm sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <div>

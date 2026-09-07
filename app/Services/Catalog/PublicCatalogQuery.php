@@ -146,12 +146,13 @@ class PublicCatalogQuery
 
     public function findProductBySlug(string $slug): Product
     {
-        return $this->build()
+        $query = Product::query()
             ->select([
                 'id',
                 'seller_profile_id',
                 'category_id',
                 'listing_space',
+                'status',
                 'title',
                 'slug',
                 'description',
@@ -164,17 +165,43 @@ class PublicCatalogQuery
                 'fulfillment_modes',
                 'updated_at',
             ])
-            ->without('primaryImage')
-            ->with(['images' => fn ($query) => $query->select([
-                'id',
-                'product_id',
-                'disk',
-                'path',
-                'alt_text',
-                'sort_order',
-            ])])
+            ->whereIn('status', [ProductStatus::Active, ProductStatus::OutOfStock, ProductStatus::Sold])
+            ->where('moderation_status', ProductModerationStatus::None)
+            ->whereHas('sellerProfile.user', fn (Builder $query) => $query->where('status', UserStatus::Active))
+            ->where(function (Builder $query): void {
+                $query->where(function (Builder $query): void {
+                    $query->where('listing_space', ProductListingSpace::Pasar)
+                        ->whereHas('category', fn (Builder $query) => $query
+                            ->where('is_active', true)
+                            ->whereIn('marketplace_scope', [CategoryMarketplaceScope::All, CategoryMarketplaceScope::Pasar]))
+                        ->where(function (Builder $query): void {
+                            $query->whereIn('status', [ProductStatus::OutOfStock, ProductStatus::Sold])
+                                ->orWhere('expires_at', '>', now());
+                        });
+                })->orWhere(function (Builder $query): void {
+                    $query->where('listing_space', ProductListingSpace::Umkm)
+                        ->whereHas('category', fn (Builder $query) => $query
+                            ->where('is_active', true)
+                            ->whereIn('marketplace_scope', [CategoryMarketplaceScope::All, CategoryMarketplaceScope::Umkm]))
+                        ->whereHas('sellerProfile', fn (Builder $query) => $query
+                            ->where('seller_type', SellerType::Merchant)
+                            ->where('verification_status', SellerVerificationStatus::Verified));
+                });
+            })
+            ->with([
+                'sellerProfile' => fn ($query) => $query->select([
+                    'id', 'display_name', 'slug', 'seller_type', 'verification_status',
+                    'district', 'village', 'rating_average', 'rating_count',
+                ]),
+                'category' => fn ($query) => $query->select(['id', 'name', 'slug']),
+                'images' => fn ($query) => $query->select([
+                    'id', 'product_id', 'disk', 'path', 'alt_text', 'sort_order',
+                ]),
+            ])
             ->where('slug', $slug)
             ->firstOrFail();
+
+        return $query;
     }
 
     public function findSellerBySlug(string $slug): SellerProfile

@@ -217,6 +217,25 @@ class PublicDiscoveryTest extends TestCase
         $this->get(route('marketplace.product', 'produk-tidak-ada'))->assertNotFound();
     }
 
+    public function test_sold_and_out_of_stock_products_are_excluded_from_browse_but_keep_an_unavailable_detail(): void
+    {
+        $seller = $this->createSeller();
+        $category = $this->createCategory(CategoryMarketplaceScope::Pasar);
+
+        foreach ([[ProductStatus::OutOfStock, 'Stok sedang habis'], [ProductStatus::Sold, 'Produk sudah terjual']] as [$status, $message]) {
+            $product = $this->publicProduct($seller, $category, ProductListingSpace::Pasar, 'Produk '.$status->value);
+            $product->status = $status;
+            $product->expires_at = now()->subDay();
+            $product->save();
+
+            $this->get(route('marketplace.pasar'))->assertDontSee($product->title);
+            $this->get(route('marketplace.product', $product->slug))
+                ->assertOk()
+                ->assertSee($product->title)
+                ->assertSee($message);
+        }
+    }
+
     public function test_public_seller_profile_only_renders_safe_profile_and_public_products(): void
     {
         $seller = $this->createSeller();

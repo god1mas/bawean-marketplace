@@ -464,14 +464,9 @@ Select listing space = Pasar Bawean
   ↓
 Select category
   ↓
-Complete short steps:
-1. basic
-2. photos
-3. detail
-4. transaction
-5. preview
+Complete the single-page product form
   ↓
-Autosave draft
+Explicitly select Simpan Draft when the listing is not ready to publish
   ↓
 Validate
   ↓
@@ -509,7 +504,7 @@ At minimum as required by product/database rules:
 
 ### Upload behavior
 
-- draft autosaves;
+- draft is saved through the explicit **Simpan Draft** action;
 - upload failure does not erase other fields;
 - invalid file is rejected;
 - image requirement follows listing rule;
@@ -1288,9 +1283,9 @@ Requirement IDs must not be casually renamed once implementation begins.
 
 ### Seller form
 
-- short multi-step structure;
+- single-page, mobile-first structure;
 - persistent labels;
-- autosave;
+- explicit **Simpan Draft** action;
 - upload progress/error state.
 
 ### Reporting

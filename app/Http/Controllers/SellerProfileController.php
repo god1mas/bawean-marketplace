@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
 use App\Http\Requests\ActivateSellerRequest;
+use App\Models\Product;
 use App\Models\SellerProfile;
+use App\Services\Catalog\ProductLifecycleService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,9 +16,29 @@ use Illuminate\View\View;
 
 class SellerProfileController extends Controller
 {
-    public function create(Request $request): View
+    public function create(Request $request, ProductLifecycleService $lifecycle): View
     {
         $profile = SellerProfile::withTrashed()->where('user_id', $request->user()->id)->first();
+
+        if ($profile !== null && ! $profile->trashed()) {
+            $counts = $profile->products()
+                ->selectRaw('status, count(*) as aggregate')
+                ->groupBy('status')
+                ->pluck('aggregate', 'status');
+            $recentProducts = $profile->products()
+                ->with([
+                    'category:id,name',
+                    'primaryImage:id,product_id,disk,path,alt_text,is_primary',
+                ])
+                ->latest()
+                ->limit(5)
+                ->get();
+            $recentProducts->each(
+                fn (Product $product) => $product->setAttribute('seller_actions', $lifecycle->availableActions($product)),
+            );
+
+            return view('seller.dashboard', compact('profile', 'counts', 'recentProducts'));
+        }
 
         return view('seller.profile', compact('profile'));
     }
@@ -63,7 +85,7 @@ class SellerProfileController extends Controller
             $profile->save();
         }
 
-        return redirect()->route('seller.profile.create')->with('status', 'Profil penjual berhasil diaktifkan.');
+        return redirect()->route('seller.profile.create')->with('status', 'Profil penjual berhasil diaktifkan. Anda dapat mulai membuat produk.');
     }
 
     private function uniqueSlug(string $displayName, ?string $suffix = null): string

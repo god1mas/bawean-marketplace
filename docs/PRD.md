@@ -382,7 +382,7 @@ P0 = wajib untuk release; P1 = wajib sesudah alur P0 stabil dalam rilis yang sam
 | ID | P | Requirement | Acceptance criteria ringkas |
 | --- | --- | --- | --- |
 | SELL-01 | P0 | Pengguna dapat mengaktifkan mode penjual pribadi setelah melengkapi profil wajib. | Role berubah sekali via flow; acceptance kebijakan penjual tercatat. |
-| SELL-02 | P0 | Penjual dapat membuat draft listing dari mobile. | Draft autosave; field wajib diberi label; data tidak hilang saat validasi gagal. |
+| SELL-02 | P0 | Penjual dapat membuat draft listing dari mobile. | Draft disimpan melalui tindakan eksplisit **Simpan Draft**; field wajib diberi label; data tidak hilang saat validasi gagal. |
 | SELL-03 | P0 | Listing mendukung 1-6 foto, cover, urutan, crop ringan, dan kompresi. | Tipe file tervalidasi; metadata berbahaya dibuang; cover wajib. |
 | SELL-04 | P0 | Penjual mengisi nama, ruang pasar, kategori, harga, kondisi, deskripsi, stok/status, lokasi, fulfillment, dan metode bayar. | Preview cocok dengan detail publik; invalid state tidak dapat publish. |
 | SELL-05 | P0 | Penjual dapat edit, duplikasi, arsip, hapus sesuai kebijakan, tandai terjual, dan ubah stok. | Perubahan publik tercatat; delete memakai soft delete. |
