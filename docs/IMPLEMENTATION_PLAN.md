@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Baseline date:** 5 September 2026  
-**Last synchronized:** 8 September 2026 — Phase 7 delivery closure
+**Last synchronized:** 8 September 2026 — Phase 8 decisions locked; implementation not started
 **Repository status:** Execution plan for development  
 **Primary references:** `AGENTS.md`, `PRD.md`, `DATABASE.md`, `DESIGN_SYSTEM.md`, `USER_FLOW.md`, `TECHNICAL_SPEC.md`, `DECISION_LOG.md`
 
@@ -163,7 +163,7 @@ Phase 6 includes:
 - guest high-risk and authenticated reporting, initial status history, and Laporan Saya;
 - canonical category master-data seeding required by the seller product form.
 
-General report/product moderation remains outside this closure and belongs to Phase 8. Open production decisions in `DECISION_LOG.md` remain open, including admin MFA, production hosting/domain/storage, operator/SLA, final legal and prohibited-goods policies, production OTP provider, CI/CD, and monitoring/analytics.
+Phase 8 owns report administration and the narrowly defined report-linked temporary product suspension/restoration workflow. General independent product moderation and the operational `/admin` dashboard remain Phase 9. Open production decisions in `DECISION_LOG.md` remain open, including admin MFA, production hosting/domain/storage, operator/SLA, final legal and prohibited-goods policies, production OTP provider, CI/CD, and monitoring/analytics.
 
 ---
 
@@ -1345,136 +1345,105 @@ close Phase 7 or introduce Phase 7.10 work.
 
 **Goal:** risk can be reported, prioritized, and audited.
 
-## 12.1 Report schema
+**Status:** `READY` — decisions locked by DEC-029 through DEC-038; Phase 8.1 not started.
+
+Locked boundaries:
+
+- a submitted report never automatically moderates its target;
+- report and target-moderation decisions remain separate;
+- report-linked actions are limited to no action, temporary product suspension, and eligible restoration;
+- general independent product moderation and `/admin` dashboard remain Phase 9;
+- product and seller are supported report targets; review reporting is deferred;
+- guest reporters receive a report number without a public lookup endpoint;
+- no public SLA promise or persisted IP fingerprinting is introduced in Phase 8.
+
+## 12.1 Report workflow foundation and state-machine hardening
 
 **Status:** `READY`
 
-Use nullable reporter architecture to preserve flexibility.
-
----
-
-## 12.2 Public access rule
-
-**Status:** `READY`
-
-Locked hybrid rule:
+Preserve the canonical statuses and only these v1 transitions:
 
 ```text
-guest
-→ may submit high-risk / illegal-item report
-
-authenticated member
-→ may submit all supported report reasons
+pending -> reviewing
+reviewing -> resolved
+reviewing -> rejected
 ```
 
-Guest path requirements:
-
-- CAPTCHA;
-- rate limiting;
-- nullable reporter id;
-- optional safe contact data;
-- abuse-control/session hash;
-- reporter privacy.
+There is no reopen path. `resolved` means supported and/or handled; it may have no target action. `rejected` means dismissed as unsupported, insufficient, irrelevant, or otherwise not actionable. Keep initial history append-only and preserve the exactly-one-target invariant for product/seller reports.
 
 ---
 
-## 12.3 Report form
+## 12.2 Private report evidence
 
 **Status:** `READY`
 
-Fields:
-
-- target;
-- reason;
-- description;
-- evidence;
-- consent.
-
-Behavior:
-
-- guest reason choices are limited to the approved high-risk/illegal-item path;
-- authenticated users receive all supported reasons;
-- guest submission includes CAPTCHA and abuse controls.
+Add a dedicated `report_evidences` table/model without rewriting the existing reports migration. Allow zero to three private evidence files, including for existing reports. Reuse secure upload/storage conventions: validated MIME and size, server-generated paths, authorized access only, rollback cleanup, and no public storage URL. The older single `reports.evidence_path` column is not used for new evidence persistence.
 
 ---
 
-## 12.4 Report number
+## 12.3 Admin report queue, detail, and reviewer claim
 
 **Status:** `READY`
 
-Generate unique public report reference.
+Add `/admin/laporan` queue/detail routes under `auth`, `auth.active`, and `can:access-admin`. Support server-side status, priority, reason, target, and age sorting/filtering with pagination. The first active admin claiming a pending report becomes `assigned_admin_id`; use a transaction and row lock and forbid silent takeover. Evidence is loaded only on an authorized detail request.
 
 ---
 
-## 12.5 Illegal item priority
+## 12.4 Resolve and reject workflow
 
 **Status:** `READY`
 
-```text
-illegal_item
-→ urgent
-```
-
-No automatic guilt decision.
+Only the assigned reviewer may resolve or reject a reviewing report. Require an explicit reason/resolution, confirmation, transaction, row lock, appended status history, and moderation audit. Replay must reject safely or remain idempotent without duplicate history/audit. Internal admin notes never become reporter- or seller-visible copy.
 
 ---
 
-## 12.6 Report history
+## 12.5 Report-linked temporary product suspension and restoration
 
 **Status:** `READY`
 
-Append-only transitions.
+Support only no target action, temporary product suspension, and restoration of an eligible product. Keep report resolution and target moderation as separate domain actions, even when committed in one transaction. Do not add permanent product rejection, punitive archive, account ban, seller suspension, or policy-specific enforcement. Those remain outside Phase 8.
 
 ---
 
-## 12.7 Report evidence
+## 12.6 Reporter and seller-facing status/moderation presentation
 
 **Status:** `READY`
 
-Private upload.
+Authenticated reporters continue to use `Laporan Saya`; guests receive only the submission confirmation and report number. A seller affected by report-linked product suspension receives a concise actionable reason stored/presented separately from internal notes and all reporter data. Reporter identity/contact must never be exposed to the reported seller.
 
 ---
 
-## 12.8 Admin report queue
+## 12.7 Minimal admin navigation integration
 
 **Status:** `READY`
 
-Sort/filter by:
-
-- priority;
-- age;
-- reason;
-- target;
-- status;
-- SLA proximity.
+Add a restrained reports entry beside the existing merchant-verification admin entry. Do not create the general `/admin` dashboard in Phase 8.
 
 ---
 
-## 12.9 Moderation transaction
+## 12.8 Security, privacy, and concurrency audit
 
 **Status:** `READY`
 
-`ReportWorkflowService`:
-
-```text
-update report
-append history
-apply target action
-append moderation action
-```
-
-Use DB transaction.
+Verify admin authorization, object access, payload boundaries, private evidence, CSRF, IDOR, replay/idempotency, conflicting decisions, and atomic report/target updates. Do not persist IP fingerprints or replace the current CAPTCHA/rate-limit foundation with a production provider merely for this phase.
 
 ---
 
-## 12.10 Reporter privacy
+## 12.9 Responsive, accessibility, and manual QA
 
 **Status:** `READY`
 
-Reported seller must never see reporter identity.
+Audit report/admin flows at 360, 768, and 1280 px, including keyboard operation, focus, labels/errors, touch targets, long evidence names/reasons, queue filters, confirmation, empty/error states, and private-data isolation. Queues may show age and urgent priority but no SLA promise or breach alert.
 
 ---
 
+## 12.10 Full regression and Phase 8 closure
+
+**Status:** `READY`
+
+Run migration lifecycle on the test database, full application regression, Pint, Vite build, route/security audit, documentation synchronization, and final Git scope check. Do not mark Phase 8 complete until all applicable gates pass.
+
+---
 # 13. Phase 9 — Admin Operations
 
 **Goal:** platform is operable without direct DB edits.

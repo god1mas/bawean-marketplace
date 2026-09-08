@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Baseline date:** 5 September 2026  
-**Last updated:** 8 September 2026 — merchant verification decisions approved
+**Last updated:** 8 September 2026 — Phase 8 reporting and moderation decisions approved
 **Repository status:** Active decision register  
 **Applies to:** Product, UX, Database, Architecture, Security, Operations, and Release
 
@@ -753,6 +753,145 @@ Reviewer identity always comes from the authenticated server-side context.
 Clients cannot provide `reviewed_by`, an admin identifier, or moderation actor.
 Dedicated verifier/operator roles may be reconsidered after v1. The official
 operator and verification SLA remain pending.
+
+---
+
+### DEC-029 — Phase 8 moderation boundary
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner
+
+Phase 8 owns report administration, assignment/review, resolution/dismissal,
+and the explicitly allowed report-linked product actions. General independent
+product moderation remains Phase 9. Submission of a report never automatically
+moderates its target.
+
+---
+
+### DEC-030 — Report terminal semantics and transitions
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner
+
+Canonical statuses remain `pending`, `reviewing`, `resolved`, and `rejected`.
+The only v1 transitions are `pending -> reviewing`, `reviewing -> resolved`,
+and `reviewing -> rejected`; reports cannot be reopened. `resolved` means the
+review was supported and/or handled appropriately and does not require a target
+action. `rejected` means the report was dismissed as unsupported, insufficient,
+irrelevant, or otherwise not actionable.
+
+---
+
+### DEC-031 — Report reviewer ownership
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner
+
+The first active admin claiming a pending report becomes its assigned reviewer.
+Only that reviewer may resolve, reject, or perform a consequential report-linked
+target action. Claim and decision operations require transactions and row locks.
+Replay must be rejected safely or remain idempotent without duplicate history or
+audit records; silent reviewer takeover is forbidden.
+
+---
+
+### DEC-032 — Report-linked product actions
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner
+
+Phase 8 permits only: no target action, temporary product suspension, and
+restoration of an eligible product. Report resolution and target moderation are
+separate domain actions. Permanent rejection, punitive archive, account ban,
+seller suspension, and policy-specific permanent enforcement remain outside
+Phase 8 pending the prohibited/restricted-goods policy and broader Phase 9
+moderation workflow.
+
+---
+
+### DEC-033 — Seller-visible moderation communication
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner / Privacy
+
+A report-linked product suspension provides the seller a concise, actionable
+moderation reason. That message must be stored and presented separately from
+internal admin notes, reporter identity/contact, and investigation details. The
+smallest additive schema change may be introduced if current persistence cannot
+safely represent both values.
+
+---
+
+### DEC-034 — Report evidence model
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner / Security
+
+Phase 8 supports at most three report evidence files through a dedicated,
+additive `report_evidences` table/model. Existing reports without evidence stay
+valid. Files use private storage, validated secure upload rules, authorization
+on every access, and server-generated paths. Public URLs and client-controlled
+raw storage paths are forbidden. This overrides the older single
+`reports.evidence_path` design for new evidence persistence; old migrations are
+not rewritten.
+
+---
+
+### DEC-035 — Phase 8 report targets
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner
+
+Phase 8 v1 supports product and seller reports while retaining the exactly-one-
+target invariant. Review reporting is deferred until its persistence and domain
+model are explicitly designed; Phase 8 must not introduce polymorphic review
+reporting.
+
+---
+
+### DEC-036 — Guest report tracking
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner / Privacy
+
+Guest reporters receive the report number after successful submission but no
+public lookup endpoint. Authenticated reporters continue to use `Laporan Saya`
+for their own reports. Phase 8 does not introduce signed guest lookup tokens.
+
+---
+
+### DEC-037 — Phase 8 SLA and operator boundary
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner / Operations
+
+Admin queues may show report age, prioritize urgent reports, and provide
+operational sorting/filtering. Phase 8 must not publish handling-time promises,
+SLA breach alerts, or escalation behavior until the operator/SLA policy is
+locked. `DEC-P02` and `DEC-P08` remain pending.
+
+---
+
+### DEC-038 — Report abuse-control privacy boundary
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner / Privacy / Security
+
+Phase 8 does not activate persisted IP fingerprinting merely because
+`reporter_ip_hash` exists. The current privacy-preserving behavior remains. The
+existing guest CAPTCHA/rate-limit foundation is not replaced with a production
+provider during Phase 8 unless a concrete security defect requires it;
+production anti-abuse hardening belongs to release readiness.
 
 ---
 
