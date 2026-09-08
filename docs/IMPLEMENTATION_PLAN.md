@@ -74,7 +74,6 @@ Do not add:
 Examples of decisions that still require deliberate handling:
 
 ```text
-Merchant document minimum
 Prohibited/restricted goods
 Official operator / SLA
 Hosting / domain
@@ -1215,19 +1214,16 @@ Must pass:
 
 ## 11.1 `verification_requests`
 
-**Status:** `READY-PARTIAL`
+**Status:** `DONE` for Phase 7.1 foundation
 
-Schema ready.
-
-Final exact merchant document fields remain blocked by `DEC-P03`.
-
-Use flexible evidence handling.
+Schema, canonical lifecycle enum, relationships, and one-active-request
+constraint follow DEC-026 through DEC-028.
 
 ---
 
 ## 11.2 Merchant application UI
 
-**Status:** `BLOCKED-PARTIAL`
+**Status:** `DONE` for initial submission
 
 Can implement generic business profile fields:
 
@@ -1238,13 +1234,14 @@ Can implement generic business profile fields:
 - service area;
 - contact.
 
-Final document requirements wait for decision.
+Submission requires at least one supporting business evidence. NIB and KTP are
+not mandatory. Status review/decision actions remain later Phase 7 work.
 
 ---
 
 ## 11.3 Private document upload
 
-**Status:** `READY`
+**Status:** `DONE` for seller-owned evidence
 
 Implement private storage abstraction.
 
@@ -1254,7 +1251,7 @@ Do not expose permanent public URL.
 
 ## 11.4 Verification queue
 
-**Status:** `READY`
+**Status:** `DONE` for admin queue and review detail
 
 Admin sees:
 
@@ -1264,11 +1261,15 @@ Admin sees:
 - rejected;
 - revision state if retained.
 
+The queue uses server-side status filtering and pagination. Active admins can
+open request details and retrieve evidence only through the authorized private
+download route; evidence storage paths are never rendered.
+
 ---
 
 ## 11.5 Approval workflow
 
-**Status:** `READY`
+**Status:** `DONE` for claim and atomic approval
 
 Atomic transaction:
 
@@ -1280,6 +1281,11 @@ verified_by
 verified_at
 moderation/audit record
 ```
+
+Starting review performs `pending -> reviewing` under a row lock and preserves
+the first authenticated reviewer. Approval is restricted to that reviewer,
+requires explicit confirmation and an audit note, then changes the request,
+seller verification fields, and moderation action in one transaction.
 
 ---
 
@@ -1295,9 +1301,13 @@ Exact revision-state modeling may depend on final status conflict decisions.
 
 ## 11.7 UMKM publish permission
 
-**Status:** `READY`
+**Status:** `DONE` for verified-merchant integration
 
 `MerchantPublishingService` enforces eligibility.
+
+Pending and reviewing applicants remain unable to publish UMKM listings. A
+successfully approved merchant may publish only after the existing product,
+category, image, and authorization rules also pass.
 
 ---
 
@@ -2004,7 +2014,7 @@ can start before
 all business modules finish
 ```
 
-Avoid parallel work that depends on the remaining unresolved policy/provider decisions, especially prohibited-goods rules, merchant evidence, and production infrastructure.
+Avoid parallel work that depends on the remaining unresolved policy/provider decisions, especially prohibited-goods rules, verification SLA/operator, and production infrastructure.
 
 ---
 
@@ -2020,7 +2030,7 @@ Avoid parallel work that depends on the remaining unresolved policy/provider dec
 | Review eligibility | `RESOLVED` | nothing |
 | Product status model | `RESOLVED` | nothing |
 | Pasar renewal policy | `RESOLVED` | nothing |
-| Merchant documents | `OPEN` | verification form final |
+| Merchant evidence minimum | `RESOLVED` by DEC-026 | nothing; SLA/operator remains open |
 | Prohibited goods policy | `OPEN` | risk categories/report policy |
 | Operator/SLA | `OPEN` | pilot operations |
 | Admin MFA method | `OPEN` | public launch |

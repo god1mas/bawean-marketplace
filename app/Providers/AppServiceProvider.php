@@ -6,7 +6,9 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\VerificationEvidence;
 use App\Policies\ProductPolicy;
+use App\Policies\VerificationEvidencePolicy;
 use App\Services\Identity\DisabledPasswordRecoveryNotifier;
 use App\Services\Identity\IndonesianMobileNumber;
 use App\Services\Identity\PasswordRecoveryNotifier;
@@ -32,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Product::class, ProductPolicy::class);
+        Gate::policy(VerificationEvidence::class, VerificationEvidencePolicy::class);
 
         foreach (['recovery-request', 'recovery-reset'] as $name) {
             RateLimiter::for($name, function (Request $request): array {
@@ -83,6 +86,9 @@ class AppServiceProvider extends ServiceProvider
             ->by((string) $request->user()?->getAuthIdentifier())
             ->response($engagementThrottleResponse));
         RateLimiter::for('review', fn (Request $request) => Limit::perMinute(5)
+            ->by((string) $request->user()?->getAuthIdentifier())
+            ->response($engagementThrottleResponse));
+        RateLimiter::for('merchant-verification', fn (Request $request) => Limit::perHour(5)
             ->by((string) $request->user()?->getAuthIdentifier())
             ->response($engagementThrottleResponse));
         RateLimiter::for('report', function (Request $request) use ($engagementThrottleResponse): Limit {

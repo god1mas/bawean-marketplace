@@ -848,7 +848,7 @@ Asumsi kapasitas: minimal satu full-stack developer fokus, satu product/design-c
 | --- | --- | --- | --- |
 | OD-01 | Metode verifikasi nomor | Mulai email/WhatsApp-assisted atau provider OTP sesuai anggaran; jangan pura-pura verified tanpa kontrol nomor. | Sebelum auth production. |
 | OD-02 | Siapa operator resmi | Tetapkan owner organisasi, kontak, jam layanan, dan escalation chain. | Sebelum closed pilot. |
-| OD-03 | Dokumen merchant minimum | Data usaha + bukti keberadaan; identitas sensitif minimal dan retensi pendek. | Sebelum modul verifikasi. |
+| OD-03 | Dokumen merchant minimum | RESOLVED oleh DEC-026: data usaha + minimal satu bukti usaha; NIB/KTP tidak wajib. | Diputuskan 8 September 2026. |
 | OD-04 | Daftar barang dilarang/terbatas | Finalisasi bersama pihak yang memahami hukum dan kebijakan lokal. | Sebelum public beta. |
 | OD-05 | Hosting/domain | Domain resmi, HTTPS, backup offsite, staging terpisah. | Minggu 1. |
 | OD-06 | Brand assets | Logo, foto hero, 20+ foto produk, consent penggunaan gambar, dan tone lokal. | Sebelum UI final. |

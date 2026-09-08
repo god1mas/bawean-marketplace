@@ -1008,7 +1008,6 @@ At minimum:
 
 - production-ready transparent logo assets
 - initial hero/product photography and image consent
-- minimum merchant verification documents
 - prohibited/restricted goods policy
 - production phone verification method
 - official operator/contact/escalation chain

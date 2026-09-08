@@ -1,9 +1,13 @@
 @php
     use App\Enums\ProductStatus;
+    use App\Enums\SellerType;
+    use App\Enums\SellerVerificationStatus;
 
     $total = (int) $counts->sum();
     $drafts = (int) ($counts[ProductStatus::Draft->value] ?? 0);
     $active = (int) ($counts[ProductStatus::Active->value] ?? 0);
+    $isVerifiedMerchant = $profile->seller_type === SellerType::Merchant
+        && $profile->verification_status === SellerVerificationStatus::Verified;
 @endphp
 
 <x-layouts.app title="Dashboard penjual" robots="noindex, nofollow">
@@ -36,6 +40,21 @@
             <dd class="mt-1 text-2xl font-bold text-ink">{{ $active }}</dd>
         </div>
     </dl>
+
+    <div class="mt-6 flex flex-wrap gap-3 border-b border-border pb-6">
+        @if ($isVerifiedMerchant)
+            <x-ui.badge variant="success">Merchant terverifikasi</x-ui.badge>
+        @elseif ($profile->verification_status === SellerVerificationStatus::Pending)
+            <x-ui.badge>Verifikasi sedang diproses</x-ui.badge>
+            <x-ui.action-link href="{{ route('seller.merchant-verification.create') }}" variant="ghost">Lihat status verifikasi</x-ui.action-link>
+        @elseif ($profile->verification_status === SellerVerificationStatus::Rejected)
+            <x-ui.badge variant="danger">Pengajuan belum disetujui</x-ui.badge>
+            <x-ui.action-link href="{{ route('seller.merchant-verification.create') }}" variant="ghost">Lihat status verifikasi</x-ui.action-link>
+        @elseif ($profile->seller_type === SellerType::Personal
+            && $profile->verification_status === SellerVerificationStatus::Unverified)
+            <x-ui.action-link href="{{ route('seller.merchant-verification.create') }}">Upgrade merchant</x-ui.action-link>
+        @endif
+    </div>
 
     <section class="mt-10" aria-labelledby="recent-products-title">
         <div class="flex flex-wrap items-end justify-between gap-3">

@@ -4,8 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\ProductListingSpace;
 use App\Enums\ProductStatus;
+use App\Enums\SellerType;
+use App\Enums\SellerVerificationStatus;
+use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Enums\VerificationRequestStatus;
+use App\Models\SellerProfile;
 use App\Models\User;
+use App\Models\VerificationRequest;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Tests\Support\CreatesCatalogRecords;
 use Tests\TestCase;
@@ -89,6 +95,78 @@ class SellerWorkspaceTest extends TestCase
             ->assertSee('Draft milik saya')
             ->assertDontSee('Produk aktif saya')
             ->assertDontSee('Produk penjual lain');
+    }
+
+    public function test_dashboard_merchant_cta_follows_the_authoritative_seller_state(): void
+    {
+        $user = User::factory()->create();
+        $seller = $this->createSeller($user);
+        $this->actingAs($user);
+
+        $this->get(route('seller.profile.create'))
+            ->assertOk()
+            ->assertSee('Upgrade merchant')
+            ->assertDontSee('Merchant terverifikasi');
+
+        $seller->verification_status = SellerVerificationStatus::Pending;
+        $seller->save();
+        $verificationRequest = $this->verificationRequest($seller);
+        $this->get(route('seller.profile.create'))
+            ->assertOk()
+            ->assertDontSee('Upgrade merchant')
+            ->assertSee('Verifikasi sedang diproses')
+            ->assertSee('Lihat status verifikasi');
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $verificationRequest->forceFill([
+            'status' => VerificationRequestStatus::Reviewing,
+            'reviewed_by' => $admin->id,
+            'reviewing_at' => now(),
+        ])->save();
+        $this->get(route('seller.profile.create'))
+            ->assertOk()
+            ->assertDontSee('Upgrade merchant')
+            ->assertSee('Verifikasi sedang diproses')
+            ->assertSee('Lihat status verifikasi');
+
+        $verificationRequest->forceFill([
+            'status' => VerificationRequestStatus::Approved,
+            'active_seller_profile_id' => null,
+            'reviewed_at' => now(),
+        ])->save();
+        $seller->seller_type = SellerType::Merchant;
+        $seller->verification_status = SellerVerificationStatus::Verified;
+        $seller->verified_by = $admin->id;
+        $seller->verified_at = now();
+        $seller->save();
+        $this->get(route('seller.profile.create'))
+            ->assertOk()
+            ->assertDontSee('Upgrade merchant')
+            ->assertSee('Merchant terverifikasi')
+            ->assertDontSee('Lihat status verifikasi');
+    }
+
+    private function verificationRequest(SellerProfile $seller): VerificationRequest
+    {
+        $request = new VerificationRequest([
+            'business_name' => 'Dapur Bawean',
+            'owner_name' => 'Pemilik Usaha',
+            'business_category' => 'Kuliner',
+            'business_description' => 'Memproduksi makanan lokal Bawean.',
+            'district' => 'Sangkapura',
+            'village' => 'Sawahmulya',
+            'address' => 'Dekat pasar desa',
+            'whatsapp_number' => '+6281234567890',
+        ]);
+        $request->forceFill([
+            'request_number' => 'VM-2026-DASHBOARD',
+            'seller_profile_id' => $seller->id,
+            'active_seller_profile_id' => $seller->id,
+            'status' => VerificationRequestStatus::Pending,
+            'submitted_at' => now(),
+        ])->save();
+
+        return $request;
     }
 
     public function test_failed_lifecycle_action_returns_human_readable_feedback_to_the_workspace(): void

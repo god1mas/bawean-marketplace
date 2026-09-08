@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\MerchantVerificationController as AdminMerchantVerificationController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\MerchantVerificationController;
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\ProductContactController;
 use App\Http\Controllers\PublicMarketplaceController;
@@ -54,6 +56,12 @@ Route::middleware(['auth', 'auth.active'])->group(function () {
         ->middleware('throttle:review')->name('reviews.store');
     Route::get('/seller', [SellerProfileController::class, 'create'])->name('seller.profile.create');
     Route::post('/seller', [SellerProfileController::class, 'store'])->name('seller.profile.store');
+    Route::get('/seller/upgrade-merchant', [MerchantVerificationController::class, 'create'])
+        ->name('seller.merchant-verification.create');
+    Route::post('/seller/upgrade-merchant', [MerchantVerificationController::class, 'store'])
+        ->middleware('throttle:merchant-verification')->name('seller.merchant-verification.store');
+    Route::get('/seller/upgrade-merchant/bukti/{evidence}', [MerchantVerificationController::class, 'evidence'])
+        ->whereNumber('evidence')->name('seller.merchant-verification.evidence');
     Route::get('/seller/produk', [SellerProductController::class, 'index'])->name('seller.products.index');
     Route::get('/seller/produk/tambah', [SellerProductController::class, 'create'])->name('seller.products.create');
     Route::post('/seller/produk', [SellerProductController::class, 'store'])->name('seller.products.store');
@@ -73,4 +81,17 @@ Route::middleware(['auth', 'auth.active'])->group(function () {
         ->whereNumber('product')->name('seller.products.archive');
     Route::post('/seller/produk/{product}/perpanjang', [SellerProductLifecycleController::class, 'renew'])
         ->whereNumber('product')->name('seller.products.renew');
+});
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.active', 'can:access-admin'])->group(function () {
+    Route::get('/verifikasi', [AdminMerchantVerificationController::class, 'index'])
+        ->name('verifications.index');
+    Route::get('/verifikasi/bukti/{evidence}', [AdminMerchantVerificationController::class, 'evidence'])
+        ->whereNumber('evidence')->name('verifications.evidence');
+    Route::get('/verifikasi/{verificationRequest}', [AdminMerchantVerificationController::class, 'show'])
+        ->whereNumber('verificationRequest')->name('verifications.show');
+    Route::patch('/verifikasi/{verificationRequest}/mulai', [AdminMerchantVerificationController::class, 'start'])
+        ->whereNumber('verificationRequest')->name('verifications.start');
+    Route::patch('/verifikasi/{verificationRequest}/setujui', [AdminMerchantVerificationController::class, 'approve'])
+        ->whereNumber('verificationRequest')->name('verifications.approve');
 });

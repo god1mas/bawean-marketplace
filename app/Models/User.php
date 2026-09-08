@@ -51,6 +51,16 @@ class User extends Authenticatable
         return $this->hasMany(Report::class, 'reporter_user_id');
     }
 
+    public function reviewedVerificationRequests(): HasMany
+    {
+        return $this->hasMany(VerificationRequest::class, 'reviewed_by');
+    }
+
+    public function moderationActions(): HasMany
+    {
+        return $this->hasMany(ModerationAction::class, 'admin_user_id');
+    }
+
     /**
      * Get the attributes that should be cast.
      *

@@ -1250,7 +1250,8 @@ Approval must atomically update relevant merchant state.
 
 Private documents are never exposed through public seller responses.
 
-Exact minimum document set is still open.
+DEC-026 requires complete business application data and at least one private
+supporting business evidence. NIB and KTP are not mandatory.
 
 ---
 
@@ -2201,7 +2202,6 @@ The following should **not** be guessed before `IMPLEMENTATION_PLAN.md` / `DECIS
 | TS-08 | Email/notification provider | notifications |
 | TS-09 | Guest reporting final rule | route/auth/report model |
 | TS-10 | Review eligibility final rule | P1 trust flow |
-| TS-11 | Merchant minimum evidence | private upload/form |
 | TS-12 | Prohibited/restricted goods policy | moderation/category rules |
 | TS-13 | Pasar renewal limit/frequency | lifecycle |
 | TS-14 | Analytics/error-monitoring providers | observability/privacy |

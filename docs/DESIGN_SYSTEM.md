@@ -656,12 +656,12 @@ Low-fidelity wireframe. Ukuran dan warna di dalam gambar adalah panduan struktur
 | --- | --- | --- |
 | D-01 | Aset logo produksi transparan | Header, favicon, loading, dan materi publik |
 | D-02 | Foto hero dan produk awal | Kualitas beranda dan demo |
-| D-03 | Dokumen minimum merchant | Field dan helper pada upgrade merchant |
+| D-03 | Dokumen minimum merchant | RESOLVED: minimal satu bukti usaha; NIB/KTP tidak wajib |
 | D-04 | Daftar barang dilarang/terbatas | Form listing, warning, dan moderasi |
 | D-05 | Metode verifikasi nomor | Onboarding dan recovery akun |
 | D-06 | Nama operator resmi | Footer, kebijakan, dan kontak dukungan |
 
-Baseline disetujui secara implisit Selama keputusan terbuka belum final, implementasi boleh memakai placeholder yang jelas dan struktur fleksibel. Jangan mengunci copy hukum, dokumen merchant, atau klaim keamanan tanpa persetujuan pemilik produk/operator.
+Baseline disetujui secara implisit Selama keputusan terbuka belum final, implementasi boleh memakai placeholder yang jelas dan struktur fleksibel. Jangan mengunci copy hukum atau klaim keamanan tanpa persetujuan pemilik produk/operator. Minimum bukti merchant mengikuti DEC-026.
 
 ## 20.4 Checklist Review Visual
 
@@ -837,7 +837,7 @@ Design/frontend is not complete until:
 | --- | --- | --- |
 | D-01 | Production transparent logo assets | Header, favicon, loading, public material |
 | D-02 | Initial hero/product photography | Home quality and competition demo |
-| D-03 | Minimum merchant documents | Merchant-upgrade fields/helpers |
+| D-03 | Minimum merchant documents | RESOLVED: at least one business evidence; NIB/KTP not required |
 | D-04 | Prohibited/restricted goods list | Listing form, warnings, moderation |
 | D-05 | Phone verification method | Onboarding and account recovery |
 | D-06 | Official operator name | Footer, policy, support contact |

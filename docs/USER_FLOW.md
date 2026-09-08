@@ -689,6 +689,10 @@ status=pending
 Seller sees progress
 ```
 
+DEC-026 mewajibkan minimal satu bukti usaha, tetapi tidak mewajibkan NIB atau
+KTP. Bukti dapat berupa izin/surat usaha atau foto aktivitas/tempat usaha dan
+tidak menghasilkan approval otomatis.
+
 ### Admin processing
 
 ```text
@@ -1207,6 +1211,7 @@ pending
   ↓ admin opens
 reviewing
   ├── approved → verified
+  ├── revision_required → seller memperbaiki → pending
   └── rejected
 
 verified
@@ -1340,7 +1345,7 @@ These source-supported gaps must be resolved before production implementation is
 | UF-01 | Main login/verification channel | Registration, recovery, sensitive profile change |
 | UF-02 | Guest reporting final decision | Report entry/access rule |
 | UF-03 | Final review eligibility model | Rating/review P1 flow |
-| UF-04 | Merchant document minimum | Upgrade Merchant form |
+| UF-04 | Merchant document minimum | RESOLVED by DEC-026: at least one business evidence; NIB/KTP not mandatory |
 | UF-05 | Restricted/prohibited goods policy | Listing risk path and reporting |
 | UF-06 | Pasar renewal frequency/limits | Expired → active flow |
 | UF-07 | Official operator/SLA ownership | Report and verification status messaging |

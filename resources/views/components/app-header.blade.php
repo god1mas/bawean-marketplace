@@ -33,6 +33,9 @@
 
         <div class="hidden items-center gap-2 md:flex">
             @auth
+                @can('access-admin')
+                    <x-ui.action-link href="{{ route('admin.verifications.index') }}" variant="ghost">Verifikasi</x-ui.action-link>
+                @endcan
                 <x-ui.action-link href="{{ route('favorites.index') }}" variant="ghost">Favorit</x-ui.action-link>
                 <x-ui.action-link href="{{ route('reports.index') }}" variant="ghost">Laporan</x-ui.action-link>
                 <x-ui.action-link href="{{ route('seller.profile.create') }}" variant="ghost">Jual</x-ui.action-link>
@@ -66,6 +69,9 @@
             <x-container class="py-3">
                 <div>
                     <p class="truncate px-3 pb-2 text-sm text-muted">{{ auth()->user()->name }}</p>
+                    @can('access-admin')
+                        <x-ui.action-link href="{{ route('admin.verifications.index') }}" variant="ghost" class="w-full justify-start">Verifikasi merchant</x-ui.action-link>
+                    @endcan
                     <x-ui.action-link href="{{ route('favorites.index') }}" variant="ghost" class="w-full justify-start">Favorit</x-ui.action-link>
                     <x-ui.action-link href="{{ route('reports.index') }}" variant="ghost" class="w-full justify-start">Laporan Saya</x-ui.action-link>
                     <x-ui.action-link href="{{ route('seller.profile.create') }}" variant="ghost" class="w-full justify-start">Jual</x-ui.action-link>

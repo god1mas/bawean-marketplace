@@ -393,17 +393,44 @@ Pengajuan upgrade merchant yang selalu diperiksa manual oleh admin.
 | id | bigint unsigned | PK | ID pengajuan. |
 | request_number | varchar(24) | unique | Nomor pengajuan merchant. |
 | seller_profile_id | bigint unsigned | FK | Profil yang mengajukan upgrade. |
+| active_seller_profile_id | bigint unsigned | nullable, unique, FK | Penanda constraint satu pengajuan aktif per profil; null untuk histori terminal. |
 | business_name | varchar(150) | wajib | Nama UMKM/usaha. |
 | owner_name | varchar(120) | wajib | Nama penanggung jawab. |
 | business_category | varchar(100) | wajib | Kategori usaha saat pengajuan. |
 | business_description | text | wajib | Ringkasan produk dan kegiatan usaha. |
+| business_number | varchar(100) | nullable | NIB/nomor izin bila tersedia; bukan syarat wajib. |
 | district / village / address | varchar | wajib | Lokasi usaha untuk pemeriksaan manual. |
 | whatsapp_number | varchar(20) | wajib | Nomor yang dapat dihubungi admin. |
-| document_path | varchar(255) | nullable | Dokumen/foto pendukung privat bila diperlukan. |
-| status | varchar(20) | default pending | pending, reviewing, approved, rejected, cancelled. |
+| status | varchar(20) | default pending | pending, reviewing, revision_required, approved, rejected. |
+| reviewing_at | timestamp | nullable | Waktu pemeriksaan dimulai. |
 | reviewed_by | bigint unsigned | FK, nullable | Admin pemeriksa. |
 | admin_note | text | nullable | Catatan keputusan/perbaikan. |
 | submitted_at / reviewed_at / timestamps | timestamp | wajib/nullable | Pengukuran SLA dan jejak waktu standar. |
+
+`active_seller_profile_id` sama dengan `seller_profile_id` untuk status pending,
+reviewing, dan revision_required. Unique constraint mencegah pengajuan aktif yang
+bersaing; field menjadi null setelah status terminal agar riwayat lama tetap ada.
+
+### 7.5A verification_evidences
+
+Bukti pendukung ternormalisasi agar satu pengajuan dapat memiliki satu atau lebih
+file tanpa membuat kolom dokumen berulang pada verification_requests.
+
+| Kolom | Tipe MySQL | Aturan | Kegunaan |
+| --- | --- | --- | --- |
+| id | bigint unsigned | PK | ID bukti. |
+| verification_request_id | bigint unsigned | FK, cascade delete | Pengajuan pemilik bukti. |
+| category | varchar(40) | wajib | NIB, izin usaha, aktivitas/tempat usaha, atau dokumen usaha lain. |
+| disk | varchar(30) | default local | Disk Laravel privat; bukan public disk. |
+| path | varchar(255) | unique | Path acak buatan server, tidak pernah diterima dari client. |
+| original_filename | varchar(180) | wajib | Nama aman untuk tampilan/download terotorisasi. |
+| mime_type | varchar(100) | wajib | MIME hasil pemeriksaan server. |
+| size | bigint unsigned | wajib | Ukuran file dalam byte. |
+| timestamps | timestamp | wajib | Jejak waktu standar. |
+
+Minimal satu bukti diwajibkan oleh DEC-026. JPEG, PNG, dan PDF diterima dengan
+validasi MIME/ukuran. NIB dan KTP tidak wajib. Bukti tetap privat dan hanya dapat
+diambil melalui route aplikasi setelah authorization.
 
 ## 7.6 contact_clicks
 
@@ -431,6 +458,7 @@ Audit tindakan admin terhadap merchant, listing, rating, dan laporan.
 | product_id | bigint unsigned | FK, nullable | Target produk bila relevan. |
 | seller_profile_id | bigint unsigned | FK, nullable | Target penjual bila relevan. |
 | report_id | bigint unsigned | FK, nullable | Laporan sumber tindakan bila ada. |
+| verification_request_id | bigint unsigned | FK, nullable | Pengajuan merchant yang menjadi konteks tindakan. |
 | note | varchar(600) | wajib | Alasan tindakan admin. |
 | metadata | json | nullable | Snapshot status lama/baru atau konteks tambahan. |
 | created_at | timestamp | wajib | Log append-only. |
@@ -463,7 +491,9 @@ Produk UMKM tidak memiliki masa kedaluwarsa 30 hari, tetapi stok kosong dan akti
 | unverified | pending | Penjual mengirim verification_request lengkap. |
 | pending | reviewing | Admin membuka dan mengambil antrean. |
 | reviewing | approved | Admin menyetujui; seller_type=merchant dan verification_status=verified. |
-| reviewing | rejected | Admin memberi alasan; penjual dapat membuat pengajuan baru. |
+| reviewing | revision_required | Admin memberi alasan perbaikan yang dapat ditindaklanjuti. |
+| reviewing | rejected | Admin memberi alasan; pengajuan menjadi histori terminal. |
+| revision_required | pending | Seller memperbaiki dan mengirim ulang pengajuan yang sama. |
 | verified | unverified | Pencabutan manual karena pelanggaran; wajib moderation_action. |
 
 ## 8.4 Pelaporan barang ilegal
@@ -619,7 +649,7 @@ Data demo Data contoh untuk lomba harus ditandai sebagai demonstrasi. Ketika pla
 | Lapor barang ilegal | Priority urgent; laporan dan history awal tercipta dalam transaction. |
 | Admin suspend listing | Produk tidak muncul publik dan moderation_action tercatat. |
 | Admin approve merchant | seller_type dan verification_status berubah atomik; reviewer tercatat. |
-| Akses dokumen merchant | Pengguna non-admin menerima 403. |
+| Akses dokumen merchant | Seller pemilik dan admin berwenang dapat mengakses melalui route terkontrol; guest/seller lain menerima 403/404 aman. |
 | Hapus kategori terpakai | Operasi ditolak atau kategori dinonaktifkan. |
 
 # 15. Definition of Done
@@ -659,6 +689,7 @@ Kesiapan tahap berikutnya Dengan dokumen ini, tahap Database Design selesai. Lan
 | Product moderation | rejected | Ditolak dan tidak tampil publik. |
 | Verification | pending | Pengajuan diterima. |
 | Verification | reviewing | Sedang diperiksa admin. |
+| Verification | revision_required | Seller perlu memperbaiki pengajuan yang sama. |
 | Verification | approved | Merchant disetujui. |
 | Verification | rejected | Ditolak dengan alasan. |
 | Report | pending | Menunggu admin. |

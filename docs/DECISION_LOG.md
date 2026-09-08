@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Baseline date:** 5 September 2026  
-**Last updated:** 5 September 2026 — Decision Gate #1 approved  
+**Last updated:** 8 September 2026 — merchant verification decisions approved
 **Repository status:** Active decision register  
 **Applies to:** Product, UX, Database, Architecture, Security, Operations, and Release
 
@@ -675,6 +675,87 @@ older requirements in `PRD.md`, `DESIGN_SYSTEM.md`, `USER_FLOW.md`, and
 
 ---
 
+### DEC-026 — Minimum merchant verification evidence
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner
+
+**Decision**
+
+Merchant verification v1 requires complete business application data and at
+least one supporting business evidence. Accepted evidence includes NIB, Surat
+Keterangan Usaha or an equivalent permit, evidence of an active storefront,
+stall, production place, workshop, or business activity, and other legitimate
+business documents.
+
+NIB and government identity documents such as KTP are not mandatory. Evidence
+supports the application claim but never grants verification automatically;
+final approval remains a manual admin decision.
+
+**Security/privacy impact**
+
+- collect no KTP by default;
+- store evidence privately and authorize every access;
+- validate actual MIME and generate storage paths server-side.
+
+---
+
+### DEC-027 — Merchant verification revision lifecycle
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner
+
+**Decision**
+
+Canonical verification request states are:
+
+```text
+pending
+reviewing
+revision_required
+approved
+rejected
+```
+
+Allowed workflow foundation:
+
+```text
+pending -> reviewing
+reviewing -> approved
+reviewing -> revision_required
+reviewing -> rejected
+revision_required -> pending
+```
+
+An admin reason is required when requesting revision. Resubmission updates the
+existing active request, returns it to `pending`, and preserves prior admin
+actions. `revision_required` is not equivalent to rejection. A seller cannot
+create a competing request while one is pending, reviewing, or awaiting
+revision.
+
+---
+
+### DEC-028 — Merchant verification reviewer role
+
+**Status:** `LOCKED`
+**Date:** 8 September 2026
+**Owner:** Product Owner
+
+**Decision**
+
+No dedicated verifier authentication role is introduced in v1. `UserRole`
+remains `member` and `admin`. Any active admin who passes the existing
+`access-admin` authorization may perform merchant-verification actions.
+
+Reviewer identity always comes from the authenticated server-side context.
+Clients cannot provide `reviewed_by`, an admin identifier, or moderation actor.
+Dedicated verifier/operator roles may be reconsidered after v1. The official
+operator and verification SLA remain pending.
+
+---
+
 ## 4. Clarifications and Document Conflicts
 
 ### CONFLICT-001 — Reporting login requirement vs guest reporting
@@ -938,19 +1019,11 @@ Need:
 
 ### OD-03 / DEC-P03 — Minimum merchant verification evidence
 
-**Status:** `PENDING`  
+**Status:** `SUPERSEDED` by `DEC-026`
 **Deadline:** Before verification module finalization
 
-Need to decide exact required:
-
-- business information;
-- proof of existence;
-- identity evidence if any;
-- address evidence if any.
-
-**Constraint**
-
-Minimize sensitive documents.
+The minimum is now locked to required business data plus at least one supporting
+business evidence. NIB and KTP are not mandatory. See `DEC-026`.
 
 ---
 
@@ -1362,7 +1435,7 @@ These items do not block the first repository bootstrap:
 - analytics/error-monitoring vendor;
 - official operator/SLA;
 - final prohibited/restricted goods policy;
-- final merchant evidence requirements.
+- final verification SLA/operator.
 
 ---
 
@@ -1381,10 +1454,10 @@ Not every open product question must block `composer create-project`, but the fo
 
 These no longer block Phase 0 bootstrap.
 
-### Must decide before merchant verification UI is finalized
+### Merchant verification inputs now resolved
 
-- OD-03 / merchant evidence;
-- verification SLA/operator.
+- DEC-026 locks the minimum business evidence without requiring NIB or KTP.
+- Verification SLA/operator remains pending and must not be promised in UI.
 
 ### Reporting access now resolved
 
@@ -1533,7 +1606,7 @@ Before declaring this Decision Log locked for development kickoff, Product Owner
 [x] Review eligibility/uniqueness
 [x] Product review/status model
 [x] Login/verification method
-[ ] Merchant verification documents
+[x] Merchant verification evidence minimum
 [ ] Prohibited/restricted goods
 [x] Pasar renewal limits
 [ ] Official operator
