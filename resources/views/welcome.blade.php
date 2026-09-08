@@ -1,11 +1,16 @@
 @php
     use App\Enums\CategoryMarketplaceScope;
+    use App\Enums\SellerType;
+    use App\Enums\SellerVerificationStatus;
 
     $categoryHref = static fn ($category) => match ($category->marketplace_scope) {
         CategoryMarketplaceScope::Umkm => route('marketplace.umkm', ['category' => $category->slug]),
         CategoryMarketplaceScope::Pasar => route('marketplace.pasar', ['category' => $category->slug]),
         default => route('marketplace.search', ['q' => $category->name, 'category' => $category->slug]),
     };
+    $sellerProfile = auth()->user()?->sellerProfile;
+    $isVerifiedMerchant = $sellerProfile?->seller_type === SellerType::Merchant
+        && $sellerProfile->verification_status === SellerVerificationStatus::Verified;
 @endphp
 
 <x-layouts.app description="Temukan produk UMKM dan barang dari masyarakat Bawean dalam satu marketplace lokal.">
@@ -117,9 +122,19 @@
 
     <section class="mt-10 rounded-md bg-surface px-5 py-6 md:flex md:items-center md:justify-between md:gap-8 md:px-8" aria-labelledby="seller-cta-title">
         <div class="max-w-2xl">
-            <h2 id="seller-cta-title" class="text-xl font-bold text-ink">Punya produk untuk ditawarkan?</h2>
-            <p class="mt-2 text-muted">Aktifkan profil penjual untuk mulai menyiapkan produk Anda di Bawean Marketplace.</p>
+            @if ($isVerifiedMerchant)
+                <h2 id="seller-cta-title" class="text-xl font-bold text-ink">Kelola usaha Anda di Bawean Marketplace</h2>
+                <p class="mt-2 text-muted">Tambah produk baru atau kelola listing yang sudah Anda tayangkan.</p>
+            @elseif ($sellerProfile)
+                <h2 id="seller-cta-title" class="text-xl font-bold text-ink">Kelola produk Anda</h2>
+                <p class="mt-2 text-muted">Tambah produk baru atau kelola listing yang sudah Anda tayangkan.</p>
+            @else
+                <h2 id="seller-cta-title" class="text-xl font-bold text-ink">Punya produk untuk ditawarkan?</h2>
+                <p class="mt-2 text-muted">Aktifkan profil penjual untuk mulai menyiapkan produk Anda di Bawean Marketplace.</p>
+            @endif
         </div>
-        <x-ui.action-link href="{{ route('seller.profile.create') }}" variant="secondary" class="mt-4 w-full shrink-0 md:mt-0 md:w-auto">Mulai berjualan</x-ui.action-link>
+        <x-ui.action-link href="{{ route('seller.profile.create') }}" variant="secondary" class="mt-4 w-full shrink-0 md:mt-0 md:w-auto">
+            {{ $sellerProfile ? 'Buka workspace penjual' : 'Mulai berjualan' }}
+        </x-ui.action-link>
     </section>
 </x-layouts.app>

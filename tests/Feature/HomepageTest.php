@@ -8,9 +8,11 @@ use App\Enums\ProductModerationStatus;
 use App\Enums\ProductStatus;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
+use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\SellerProfile;
+use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Tests\Support\CreatesCatalogRecords;
 use Tests\TestCase;
@@ -114,6 +116,49 @@ class HomepageTest extends TestCase
             ->assertDontSee('Kategori Nonaktif');
 
         $this->assertSame(8, substr_count($response->getContent(), '<li>'));
+    }
+
+    public function test_authenticated_seller_cta_uses_the_canonical_profile_state(): void
+    {
+        $nonSeller = User::factory()->create();
+        $workspaceUrl = route('seller.profile.create');
+
+        $this->actingAs($nonSeller)->get(route('home'))
+            ->assertOk()
+            ->assertSee('Punya produk untuk ditawarkan?')
+            ->assertSee('Aktifkan profil penjual untuk mulai menyiapkan produk Anda di Bawean Marketplace.')
+            ->assertSee('Mulai berjualan')
+            ->assertSee('href="'.$workspaceUrl.'"', false);
+
+        $personalSeller = $this->createSeller();
+
+        $this->actingAs($personalSeller->user)->get(route('home'))
+            ->assertOk()
+            ->assertSee('Kelola produk Anda')
+            ->assertSee('Tambah produk baru atau kelola listing yang sudah Anda tayangkan.')
+            ->assertSee('Buka workspace penjual')
+            ->assertSee('href="'.$workspaceUrl.'"', false)
+            ->assertDontSee('Aktifkan profil penjual')
+            ->assertDontSee('Mulai berjualan');
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $merchant = $this->createSeller();
+        $merchant->forceFill([
+            'seller_type' => SellerType::Merchant,
+            'verification_status' => SellerVerificationStatus::Verified,
+            'verified_by' => $admin->id,
+            'verified_at' => now(),
+        ])->save();
+
+        $this->actingAs($merchant->user)->get(route('home'))
+            ->assertOk()
+            ->assertSee('Kelola usaha Anda di Bawean Marketplace')
+            ->assertSee('Tambah produk baru atau kelola listing yang sudah Anda tayangkan.')
+            ->assertSee('Buka workspace penjual')
+            ->assertSee('href="'.$workspaceUrl.'"', false)
+            ->assertDontSee('Aktifkan profil penjual')
+            ->assertDontSee('Punya produk untuk ditawarkan?')
+            ->assertDontSee('Mulai berjualan');
     }
 
     private function verifiedMerchant(): SellerProfile
