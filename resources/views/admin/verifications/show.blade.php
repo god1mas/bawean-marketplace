@@ -101,10 +101,56 @@
                             <x-ui.validation-error id="confirmation-error" :messages="$errors->get('confirmation')" />
                             <x-ui.button type="submit" class="w-full">Setujui sebagai Merchant</x-ui.button>
                         </form>
+
+                        <div class="mt-6 border-t border-border pt-5">
+                            <form method="POST" action="{{ route('admin.verifications.request-revision', $verificationRequest) }}" class="space-y-4">
+                                @csrf
+                                @method('PATCH')
+                                <div>
+                                    <x-ui.label for="revision_reason" required>Alasan perbaikan</x-ui.label>
+                                    <x-ui.textarea id="revision_reason" required maxlength="600" :value="old('revision_reason')"
+                                        :invalid="$errors->has('revision_reason')"
+                                        aria-describedby="revision-reason-help{{ $errors->has('revision_reason') ? ' revision-reason-error' : '' }}" />
+                                    <x-ui.hint id="revision-reason-help">Jelaskan perbaikan yang dapat ditindaklanjuti penjual.</x-ui.hint>
+                                    <x-ui.validation-error id="revision-reason-error" :messages="$errors->get('revision_reason')" />
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <x-ui.checkbox id="revision_confirmation" required :invalid="$errors->has('revision_confirmation')" aria-describedby="revision-confirmation-error" />
+                                    <x-ui.label for="revision_confirmation" class="pt-0.5">Saya yakin pengajuan ini perlu diperbaiki.</x-ui.label>
+                                </div>
+                                <x-ui.validation-error id="revision-confirmation-error" :messages="$errors->get('revision_confirmation')" />
+                                <x-ui.button type="submit" variant="secondary" class="w-full">Minta perbaikan</x-ui.button>
+                            </form>
+                        </div>
+
+                        <div class="mt-6 border-t border-border pt-5">
+                            <form method="POST" action="{{ route('admin.verifications.reject', $verificationRequest) }}" class="space-y-4">
+                                @csrf
+                                @method('PATCH')
+                                <div>
+                                    <x-ui.label for="rejection_reason" required>Alasan penolakan</x-ui.label>
+                                    <x-ui.textarea id="rejection_reason" required maxlength="600" :value="old('rejection_reason')"
+                                        :invalid="$errors->has('rejection_reason')"
+                                        aria-describedby="rejection-reason-help{{ $errors->has('rejection_reason') ? ' rejection-reason-error' : '' }}" />
+                                    <x-ui.hint id="rejection-reason-help">Penolakan menutup pengajuan ini dan tidak menyediakan pengajuan ulang.</x-ui.hint>
+                                    <x-ui.validation-error id="rejection-reason-error" :messages="$errors->get('rejection_reason')" />
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <x-ui.checkbox id="rejection_confirmation" required :invalid="$errors->has('rejection_confirmation')" aria-describedby="rejection-confirmation-error" />
+                                    <x-ui.label for="rejection_confirmation" class="pt-0.5">Saya memahami bahwa pengajuan ini akan ditutup.</x-ui.label>
+                                </div>
+                                <x-ui.validation-error id="rejection-confirmation-error" :messages="$errors->get('rejection_confirmation')" />
+                                <x-ui.button type="submit" variant="danger" class="w-full">Tolak pengajuan</x-ui.button>
+                            </form>
+                        </div>
                     @elseif ($verificationRequest->status === VerificationRequestStatus::Reviewing)
                         <x-ui.alert variant="info" class="mt-4">Pengajuan sedang diperiksa oleh admin yang tercatat.</x-ui.alert>
                     @elseif ($verificationRequest->status === VerificationRequestStatus::Approved)
                         <x-ui.alert variant="success" class="mt-4">Pengajuan sudah disetujui dan tidak dapat diproses ulang.</x-ui.alert>
+                    @elseif ($verificationRequest->status === VerificationRequestStatus::RevisionRequired)
+                        <x-ui.alert variant="warning" class="mt-4">Perbaikan telah diminta. Pengajuan menunggu tindakan penjual.</x-ui.alert>
+                    @elseif ($verificationRequest->status === VerificationRequestStatus::Rejected)
+                        <x-ui.alert variant="error" class="mt-4">Pengajuan telah ditolak dan ditutup.</x-ui.alert>
                     @endif
                 </section>
             </aside>

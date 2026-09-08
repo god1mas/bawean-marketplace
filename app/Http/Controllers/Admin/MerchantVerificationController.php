@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\VerificationRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ApproveMerchantVerificationRequest;
+use App\Http\Requests\RejectMerchantVerificationRequest;
+use App\Http\Requests\RequestMerchantVerificationRevisionRequest;
 use App\Http\Requests\StartMerchantVerificationReviewRequest;
 use App\Models\VerificationEvidence;
 use App\Models\VerificationRequest;
@@ -91,5 +93,35 @@ class MerchantVerificationController extends Controller
 
         return redirect()->route('admin.verifications.show', $approved)
             ->with('status', 'Pengajuan disetujui. Penjual kini menjadi merchant terverifikasi.');
+    }
+
+    public function requestRevision(
+        RequestMerchantVerificationRevisionRequest $request,
+        VerificationRequest $verificationRequest,
+        ReviewMerchantVerification $review,
+    ): RedirectResponse {
+        $revised = $review->requestRevision(
+            $verificationRequest,
+            $request->user(),
+            $request->validated('revision_reason'),
+        );
+
+        return redirect()->route('admin.verifications.show', $revised)
+            ->with('status', 'Perbaikan pengajuan telah diminta kepada penjual.');
+    }
+
+    public function reject(
+        RejectMerchantVerificationRequest $request,
+        VerificationRequest $verificationRequest,
+        ReviewMerchantVerification $review,
+    ): RedirectResponse {
+        $rejected = $review->reject(
+            $verificationRequest,
+            $request->user(),
+            $request->validated('rejection_reason'),
+        );
+
+        return redirect()->route('admin.verifications.show', $rejected)
+            ->with('status', 'Pengajuan merchant telah ditolak.');
     }
 }

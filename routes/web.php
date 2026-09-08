@@ -60,8 +60,14 @@ Route::middleware(['auth', 'auth.active'])->group(function () {
         ->name('seller.merchant-verification.create');
     Route::post('/seller/upgrade-merchant', [MerchantVerificationController::class, 'store'])
         ->middleware('throttle:merchant-verification')->name('seller.merchant-verification.store');
+    Route::patch('/seller/upgrade-merchant/perbaikan', [MerchantVerificationController::class, 'update'])
+        ->middleware('throttle:merchant-verification')->name('seller.merchant-verification.update');
+    Route::post('/seller/upgrade-merchant/kirim-ulang', [MerchantVerificationController::class, 'resubmit'])
+        ->middleware('throttle:merchant-verification')->name('seller.merchant-verification.resubmit');
     Route::get('/seller/upgrade-merchant/bukti/{evidence}', [MerchantVerificationController::class, 'evidence'])
         ->whereNumber('evidence')->name('seller.merchant-verification.evidence');
+    Route::delete('/seller/upgrade-merchant/bukti/{evidence}', [MerchantVerificationController::class, 'destroyEvidence'])
+        ->whereNumber('evidence')->name('seller.merchant-verification.evidence.destroy');
     Route::get('/seller/produk', [SellerProductController::class, 'index'])->name('seller.products.index');
     Route::get('/seller/produk/tambah', [SellerProductController::class, 'create'])->name('seller.products.create');
     Route::post('/seller/produk', [SellerProductController::class, 'store'])->name('seller.products.store');
@@ -94,4 +100,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.active', 'can:
         ->whereNumber('verificationRequest')->name('verifications.start');
     Route::patch('/verifikasi/{verificationRequest}/setujui', [AdminMerchantVerificationController::class, 'approve'])
         ->whereNumber('verificationRequest')->name('verifications.approve');
+    Route::patch('/verifikasi/{verificationRequest}/minta-perbaikan', [AdminMerchantVerificationController::class, 'requestRevision'])
+        ->whereNumber('verificationRequest')->name('verifications.request-revision');
+    Route::patch('/verifikasi/{verificationRequest}/tolak', [AdminMerchantVerificationController::class, 'reject'])
+        ->whereNumber('verificationRequest')->name('verifications.reject');
 });

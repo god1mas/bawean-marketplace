@@ -318,6 +318,151 @@ class AdminMerchantVerificationTest extends TestCase
         ]);
     }
 
+    public function test_recorded_reviewer_can_request_revision_once_with_an_actionable_reason(): void
+    {
+        $admin = $this->admin();
+        $seller = $this->createSeller();
+        $request = $this->verificationRequest($seller, VerificationRequestStatus::Reviewing, $admin);
+        $this->evidence($request);
+
+        $payload = [
+            'revision_confirmation' => '1',
+            'revision_reason' => 'Unggah foto kegiatan usaha yang lebih jelas.',
+        ];
+        $this->actingAs($admin)->get(route('admin.verifications.show', $request))
+            ->assertOk()
+            ->assertSee('Setujui sebagai Merchant')
+            ->assertSee('Minta perbaikan')
+            ->assertSee('Tolak pengajuan');
+        $this->actingAs($admin)->patch(route('admin.verifications.request-revision', $request), $payload)
+            ->assertRedirect(route('admin.verifications.show', $request))
+            ->assertSessionHas('status');
+
+        $request->refresh();
+        $seller->refresh();
+        $this->assertSame(VerificationRequestStatus::RevisionRequired, $request->status);
+        $this->assertSame($seller->id, $request->active_seller_profile_id);
+        $this->assertSame($payload['revision_reason'], $request->admin_note);
+        $this->assertNotNull($request->reviewed_at);
+        $this->assertSame(SellerType::Personal, $seller->seller_type);
+        $this->assertSame(SellerVerificationStatus::Pending, $seller->verification_status);
+        $this->assertNull($seller->verified_by);
+        $this->assertNull($seller->verified_at);
+        $this->assertDatabaseHas('moderation_actions', [
+            'admin_user_id' => $admin->id,
+            'verification_request_id' => $request->id,
+            'seller_profile_id' => $seller->id,
+            'action' => ModerationAction::MERCHANT_REVISION_REQUESTED,
+            'note' => $payload['revision_reason'],
+        ]);
+        $this->assertUmkmPublishingBlocked($seller);
+
+        $auditCount = ModerationAction::query()->where('action', ModerationAction::MERCHANT_REVISION_REQUESTED)->count();
+        $this->patch(route('admin.verifications.request-revision', $request), $payload)
+            ->assertRedirect(route('admin.verifications.show', $request));
+        $this->assertSame($auditCount, ModerationAction::query()->where('action', ModerationAction::MERCHANT_REVISION_REQUESTED)->count());
+    }
+
+    public function test_revision_requires_confirmation_reason_recorded_reviewer_and_reviewing_state(): void
+    {
+        $reviewer = $this->admin();
+        $otherAdmin = $this->admin();
+        $request = $this->verificationRequest($this->createSeller(), VerificationRequestStatus::Reviewing, $reviewer);
+        $this->evidence($request);
+
+        $this->actingAs($reviewer)->patch(route('admin.verifications.request-revision', $request), [
+            'revision_reason' => 'Perjelas bukti.',
+        ])->assertSessionHasErrors('revision_confirmation');
+        $this->patch(route('admin.verifications.request-revision', $request), [
+            'revision_confirmation' => '1',
+        ])->assertSessionHasErrors('revision_reason');
+
+        $this->actingAs($otherAdmin)->patch(route('admin.verifications.request-revision', $request), [
+            'revision_confirmation' => '1',
+            'revision_reason' => 'Perjelas bukti.',
+        ])->assertSessionHasErrors('decision');
+        $this->assertSame(VerificationRequestStatus::Reviewing, $request->fresh()->status);
+
+        foreach ([VerificationRequestStatus::Pending, VerificationRequestStatus::Approved, VerificationRequestStatus::Rejected] as $status) {
+            $candidate = $this->verificationRequest($this->createSeller(), $status, $reviewer);
+            $this->actingAs($reviewer)->patch(route('admin.verifications.request-revision', $candidate), [
+                'revision_confirmation' => '1',
+                'revision_reason' => 'Perjelas bukti.',
+            ])->assertSessionHasErrors('decision');
+        }
+
+        $this->assertDatabaseMissing('moderation_actions', ['action' => ModerationAction::MERCHANT_REVISION_REQUESTED]);
+    }
+
+    public function test_recorded_reviewer_can_reject_once_without_verifying_seller(): void
+    {
+        $admin = $this->admin();
+        $seller = $this->createSeller();
+        $request = $this->verificationRequest($seller, VerificationRequestStatus::Reviewing, $admin);
+        $this->evidence($request);
+        $payload = [
+            'rejection_confirmation' => '1',
+            'rejection_reason' => 'Bukti tidak mendukung informasi usaha yang diajukan.',
+        ];
+
+        $this->actingAs($admin)->patch(route('admin.verifications.reject', $request), $payload)
+            ->assertRedirect(route('admin.verifications.show', $request))
+            ->assertSessionHas('status');
+
+        $request->refresh();
+        $seller->refresh();
+        $this->assertSame(VerificationRequestStatus::Rejected, $request->status);
+        $this->assertNull($request->active_seller_profile_id);
+        $this->assertSame($payload['rejection_reason'], $request->admin_note);
+        $this->assertSame(SellerType::Personal, $seller->seller_type);
+        $this->assertSame(SellerVerificationStatus::Rejected, $seller->verification_status);
+        $this->assertNull($seller->verified_by);
+        $this->assertNull($seller->verified_at);
+        $this->assertDatabaseHas('moderation_actions', [
+            'admin_user_id' => $admin->id,
+            'verification_request_id' => $request->id,
+            'action' => ModerationAction::MERCHANT_REJECTED,
+            'note' => $payload['rejection_reason'],
+        ]);
+        $this->assertUmkmPublishingBlocked($seller);
+
+        $auditCount = ModerationAction::query()->where('action', ModerationAction::MERCHANT_REJECTED)->count();
+        $this->patch(route('admin.verifications.reject', $request), $payload)
+            ->assertRedirect(route('admin.verifications.show', $request));
+        $this->assertSame($auditCount, ModerationAction::query()->where('action', ModerationAction::MERCHANT_REJECTED)->count());
+    }
+
+    public function test_rejection_rejects_invalid_states_other_reviewer_and_privileged_payload(): void
+    {
+        $reviewer = $this->admin();
+        $otherAdmin = $this->admin();
+        $request = $this->verificationRequest($this->createSeller(), VerificationRequestStatus::Reviewing, $reviewer);
+
+        $this->actingAs($otherAdmin)->patch(route('admin.verifications.reject', $request), [
+            'rejection_confirmation' => '1',
+            'rejection_reason' => 'Tidak sesuai.',
+        ])->assertSessionHasErrors('decision');
+
+        $this->actingAs($reviewer)->patch(route('admin.verifications.reject', $request), [
+            'rejection_confirmation' => '1',
+            'rejection_reason' => 'Tidak sesuai.',
+            'status' => 'approved',
+            'verified_by' => $otherAdmin->id,
+            'actor_id' => $otherAdmin->id,
+            'path' => '../../private.pdf',
+        ])->assertSessionHasErrors(['status', 'verified_by', 'actor_id', 'path']);
+
+        foreach ([VerificationRequestStatus::Pending, VerificationRequestStatus::RevisionRequired, VerificationRequestStatus::Approved] as $status) {
+            $candidate = $this->verificationRequest($this->createSeller(), $status, $reviewer);
+            $this->actingAs($reviewer)->patch(route('admin.verifications.reject', $candidate), [
+                'rejection_confirmation' => '1',
+                'rejection_reason' => 'Tidak sesuai.',
+            ])->assertSessionHasErrors('decision');
+        }
+
+        $this->assertDatabaseMissing('moderation_actions', ['action' => ModerationAction::MERCHANT_REJECTED]);
+    }
+
     private function admin(UserStatus $status = UserStatus::Active): User
     {
         return User::factory()->create(['role' => UserRole::Admin, 'status' => $status]);
@@ -365,7 +510,8 @@ class AdminMerchantVerificationTest extends TestCase
             'submitted_at' => now()->subDay(),
             'reviewing_at' => $status === VerificationRequestStatus::Pending ? null : now()->subHour(),
             'reviewed_by' => $reviewer?->id,
-            'reviewed_at' => $status === VerificationRequestStatus::Approved ? now() : null,
+            'reviewed_at' => in_array($status, [VerificationRequestStatus::Approved, VerificationRequestStatus::Rejected, VerificationRequestStatus::RevisionRequired], true) ? now() : null,
+            'admin_note' => $status === VerificationRequestStatus::RevisionRequired ? 'Perbaiki bukti usaha.' : null,
         ]);
         $request->save();
 
@@ -390,5 +536,19 @@ class AdminMerchantVerificationTest extends TestCase
         $evidence->save();
 
         return $evidence;
+    }
+
+    private function assertUmkmPublishingBlocked(SellerProfile $seller): void
+    {
+        $category = $this->createCategory(CategoryMarketplaceScope::Umkm);
+        $product = $this->createProduct($seller, $category, ProductListingSpace::Umkm);
+        $this->createProductImage($product, primary: true);
+
+        try {
+            app(PublishProductService::class)->publish($product, $seller->user);
+            $this->fail('An unverified seller published an UMKM listing.');
+        } catch (AuthorizationException) {
+            $this->assertSame(ProductStatus::Draft, $product->fresh()->status);
+        }
     }
 }

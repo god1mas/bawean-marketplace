@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
 use App\Enums\VerificationEvidenceType;
+use App\Http\Requests\ResubmitMerchantVerificationRequest;
+use App\Http\Requests\ReviseMerchantVerificationRequest;
 use App\Http\Requests\StoreMerchantVerificationRequest;
 use App\Models\SellerProfile;
 use App\Models\VerificationEvidence;
 use App\Services\Merchant\DownloadMerchantEvidence;
+use App\Services\Merchant\ReviseMerchantVerification;
 use App\Services\Merchant\SubmitMerchantVerification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,9 +42,10 @@ class MerchantVerificationController extends Controller
             'seller' => $seller,
             'verificationRequest' => $verificationRequest,
             'evidenceTypes' => VerificationEvidenceType::cases(),
-            'maySubmit' => ! ($seller->seller_type === SellerType::Merchant
+            'maySubmit' => $verificationRequest === null
+                && ! ($seller->seller_type === SellerType::Merchant
                 && $seller->verification_status === SellerVerificationStatus::Verified)
-                && ! ($verificationRequest?->status->isActive() ?? false),
+                && $seller->verification_status === SellerVerificationStatus::Unverified,
         ]);
     }
 
@@ -84,5 +88,55 @@ class MerchantVerificationController extends Controller
         Gate::authorize('view', $evidence);
 
         return $download->response($evidence);
+    }
+
+    public function update(
+        ReviseMerchantVerificationRequest $request,
+        ReviseMerchantVerification $revision,
+    ): RedirectResponse {
+        $data = $request->safe()->only([
+            'business_name',
+            'owner_name',
+            'business_category',
+            'business_description',
+            'business_number',
+            'district',
+            'village',
+            'address',
+            'whatsapp_number',
+            'evidence_category',
+        ]);
+
+        try {
+            $revision->update($request->user(), $data, $request->file('evidence_files', []));
+        } catch (RuntimeException) {
+            return back()->withInput($request->safe()->except('evidence_files'))
+                ->withErrors(['evidence_files' => 'Bukti usaha belum dapat disimpan. Silakan coba lagi.']);
+        }
+
+        return redirect()->route('seller.merchant-verification.create')
+            ->with('status', 'Perbaikan data pengajuan berhasil disimpan.');
+    }
+
+    public function destroyEvidence(
+        VerificationEvidence $evidence,
+        Request $request,
+        ReviseMerchantVerification $revision,
+    ): RedirectResponse {
+        Gate::authorize('view', $evidence);
+        $revision->removeEvidence($request->user(), $evidence);
+
+        return redirect()->route('seller.merchant-verification.create')
+            ->with('status', 'Bukti usaha dihapus dari pengajuan.');
+    }
+
+    public function resubmit(
+        ResubmitMerchantVerificationRequest $request,
+        ReviseMerchantVerification $revision,
+    ): RedirectResponse {
+        $revision->resubmit($request->user());
+
+        return redirect()->route('seller.merchant-verification.create')
+            ->with('status', 'Pengajuan yang sama telah dikirim ulang untuk diperiksa.');
     }
 }

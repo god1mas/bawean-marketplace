@@ -124,7 +124,7 @@ class MerchantVerificationTest extends TestCase
         $this->verificationRequest($seller->id, 'VM-2026-SECOND');
     }
 
-    public function test_revision_requires_reason_and_terminal_history_allows_a_later_request(): void
+    public function test_revision_requires_reason_and_terminal_state_releases_the_database_active_marker(): void
     {
         $seller = $this->createSeller();
         $first = $this->verificationRequest($seller->id);
@@ -167,6 +167,7 @@ class MerchantVerificationTest extends TestCase
             ->assertSee('name="evidence_files[]"', false);
 
         $verificationRequest = $this->verificationRequest($seller->id);
+        $this->evidence($verificationRequest);
         $verificationRequest->forceFill([
             'status' => VerificationRequestStatus::RevisionRequired,
             'admin_note' => 'Perjelas foto tempat usaha.',
@@ -175,7 +176,28 @@ class MerchantVerificationTest extends TestCase
             ->assertOk()
             ->assertSee('Perlu diperbaiki')
             ->assertSee('Perjelas foto tempat usaha.')
-            ->assertSee('pengajuan yang sama');
+            ->assertSee('pengajuan yang sama')
+            ->assertSee('Simpan perbaikan')
+            ->assertSee('Kirim ulang untuk diperiksa');
+
+        $verificationRequest->forceFill([
+            'status' => VerificationRequestStatus::Rejected,
+            'active_seller_profile_id' => null,
+            'admin_note' => 'Informasi usaha tidak dapat diverifikasi.',
+        ])->save();
+        $seller->verification_status = SellerVerificationStatus::Rejected;
+        $seller->save();
+        $this->get(route('seller.merchant-verification.create'))
+            ->assertOk()
+            ->assertSee('Ditolak')
+            ->assertSee('Informasi usaha tidak dapat diverifikasi.')
+            ->assertSee('surat-usaha.pdf')
+            ->assertSee('Pengajuan ini telah ditolak dan tidak dapat dikirim ulang.')
+            ->assertDontSee('Kirim ulang untuk diperiksa')
+            ->assertDontSee('Kirim pengajuan merchant');
+        $this->post(route('seller.merchant-verification.store'), $this->validPayload())
+            ->assertSessionHasErrors('business_name');
+        $this->assertDatabaseCount('verification_requests', 1);
 
         $member->status = UserStatus::Suspended;
         $member->save();
@@ -230,6 +252,7 @@ class MerchantVerificationTest extends TestCase
         $this->assertSame(SellerVerificationStatus::Pending, $seller->verification_status);
         $this->assertNull($seller->verified_by);
         $this->assertNull($seller->verified_at);
+
         $this->assertSame(UserRole::Member, $user->fresh()->role);
 
         $this->get(route('seller.merchant-verification.create'))
@@ -379,6 +402,188 @@ class MerchantVerificationTest extends TestCase
         Storage::disk('local')->assertMissing('merchant-evidence/testing/already-written.jpg');
     }
 
+    public function test_revision_owner_can_update_data_add_and_remove_only_own_evidence(): void
+    {
+        $owner = User::factory()->create();
+        $seller = $this->createSeller($owner);
+        $request = $this->revisionRequest($seller);
+        $existing = $this->evidence($request);
+        $existing->forceFill([
+            'path' => "merchant-evidence/{$seller->id}/{$request->id}/existing.pdf",
+        ])->save();
+        Storage::disk('local')->put($existing->path, "%PDF-1.4\n%%EOF");
+
+        $otherOwner = User::factory()->create();
+        $otherRequest = $this->revisionRequest($this->createSeller($otherOwner), 'VM-2026-OTHERREV');
+        $otherEvidence = $this->evidence($otherRequest);
+
+        $payload = array_merge($this->businessData(), [
+            'business_name' => 'Dapur Bawean Diperbarui',
+            'evidence_category' => VerificationEvidenceType::BusinessActivity->value,
+            'evidence_files' => [UploadedFile::fake()->image('aktivitas-baru.png', 800, 600)],
+        ]);
+        $this->actingAs($owner)->patch(route('seller.merchant-verification.update'), $payload)
+            ->assertRedirect(route('seller.merchant-verification.create'))
+            ->assertSessionHas('status');
+
+        $request->refresh()->load('evidences');
+        $this->assertSame('Dapur Bawean Diperbarui', $request->business_name);
+        $this->assertSame(VerificationRequestStatus::RevisionRequired, $request->status);
+        $this->assertCount(2, $request->evidences);
+        $added = $request->evidences->firstWhere('id', '!=', $existing->id);
+        $this->assertSame(VerificationEvidenceType::BusinessActivity, $added->category);
+        Storage::disk('local')->assertExists($added->path);
+
+        $this->delete(route('seller.merchant-verification.evidence.destroy', $otherEvidence))->assertForbidden();
+        $this->assertDatabaseHas('verification_evidences', ['id' => $otherEvidence->id]);
+
+        $this->delete(route('seller.merchant-verification.evidence.destroy', $existing))
+            ->assertRedirect(route('seller.merchant-verification.create'));
+        $this->assertDatabaseMissing('verification_evidences', ['id' => $existing->id]);
+        Storage::disk('local')->assertMissing($existing->path);
+        $this->assertDatabaseHas('verification_evidences', ['id' => $added->id]);
+    }
+
+    public function test_valid_resubmission_reuses_request_preserves_history_and_stays_unverified(): void
+    {
+        $owner = User::factory()->create();
+        $seller = $this->createSeller($owner);
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $request = $this->revisionRequest($seller);
+        $evidence = $this->evidence($request);
+        $oldSubmittedAt = $request->submitted_at;
+
+        $action = new ModerationAction;
+        $action->forceFill([
+            'action' => ModerationAction::MERCHANT_REVISION_REQUESTED,
+            'note' => $request->admin_note,
+            'metadata' => ['request_status' => ['from' => 'reviewing', 'to' => 'revision_required']],
+            'created_at' => now()->subMinute(),
+        ]);
+        $action->admin()->associate($admin);
+        $action->verificationRequest()->associate($request);
+        $action->sellerProfile()->associate($seller);
+        $action->save();
+
+        $this->travel(2)->minutes();
+        $this->actingAs($owner)->post(route('seller.merchant-verification.resubmit'), [
+            'resubmit_confirmation' => '1',
+        ])->assertRedirect(route('seller.merchant-verification.create'))
+            ->assertSessionHas('status');
+
+        $request->refresh();
+        $seller->refresh();
+        $this->assertSame(VerificationRequestStatus::Pending, $request->status);
+        $this->assertTrue($request->submitted_at->greaterThan($oldSubmittedAt));
+        $this->assertNull($request->reviewed_by);
+        $this->assertNull($request->reviewing_at);
+        $this->assertNull($request->reviewed_at);
+        $this->assertSame('Perjelas bukti kegiatan usaha.', $request->admin_note);
+        $this->assertDatabaseCount('verification_requests', 1);
+        $this->assertDatabaseHas('verification_evidences', ['id' => $evidence->id]);
+        $this->assertDatabaseHas('moderation_actions', ['id' => $action->id]);
+        $this->assertSame(SellerType::Personal, $seller->seller_type);
+        $this->assertSame(SellerVerificationStatus::Pending, $seller->verification_status);
+        $this->assertNull($seller->verified_by);
+        $this->assertNull($seller->verified_at);
+
+        $category = $this->createCategory(CategoryMarketplaceScope::Umkm);
+        $product = $this->createProduct($seller, $category, ProductListingSpace::Umkm);
+        $this->createProductImage($product, primary: true);
+        try {
+            app(PublishProductService::class)->publish($product, $owner);
+            $this->fail('A resubmitted unverified seller published an UMKM listing.');
+        } catch (AuthorizationException) {
+            $this->assertSame(ProductStatus::Draft, $product->fresh()->status);
+        }
+    }
+
+    public function test_resubmission_requires_confirmation_evidence_valid_request_and_revision_state(): void
+    {
+        $owner = User::factory()->create();
+        $seller = $this->createSeller($owner);
+        $request = $this->revisionRequest($seller);
+
+        $this->actingAs($owner)->post(route('seller.merchant-verification.resubmit'))
+            ->assertSessionHasErrors('resubmit_confirmation');
+        $this->post(route('seller.merchant-verification.resubmit'), ['resubmit_confirmation' => '1'])
+            ->assertSessionHasErrors('evidence_files');
+        $this->assertSame(VerificationRequestStatus::RevisionRequired, $request->fresh()->status);
+
+        $this->patch(route('seller.merchant-verification.update'), array_merge($this->businessData(), [
+            'business_name' => '',
+        ]))->assertSessionHasErrors('business_name');
+        $this->assertSame('Dapur Bawean', $request->fresh()->business_name);
+
+        $this->evidence($request);
+        $request->forceFill([
+            'status' => VerificationRequestStatus::Rejected,
+            'active_seller_profile_id' => null,
+        ])->save();
+        $seller->verification_status = SellerVerificationStatus::Rejected;
+        $seller->save();
+        $this->post(route('seller.merchant-verification.resubmit'), ['resubmit_confirmation' => '1'])
+            ->assertSessionHasErrors('revision');
+        $this->assertSame(VerificationRequestStatus::Rejected, $request->fresh()->status);
+
+        $approvedOwner = User::factory()->create();
+        $approvedSeller = $this->createSeller($approvedOwner);
+        $approvedRequest = $this->revisionRequest($approvedSeller, 'VM-2026-APPROVEDREV');
+        $this->evidence($approvedRequest);
+        $approvedRequest->forceFill([
+            'status' => VerificationRequestStatus::Approved,
+            'active_seller_profile_id' => null,
+        ])->save();
+        $approvedSeller->forceFill([
+            'seller_type' => SellerType::Merchant,
+            'verification_status' => SellerVerificationStatus::Verified,
+            'verified_by' => User::factory()->create(['role' => UserRole::Admin])->id,
+            'verified_at' => now(),
+        ])->save();
+        $this->actingAs($approvedOwner)->post(route('seller.merchant-verification.resubmit'), [
+            'resubmit_confirmation' => '1',
+        ])->assertSessionHasErrors('revision');
+        $this->assertSame(VerificationRequestStatus::Approved, $approvedRequest->fresh()->status);
+    }
+
+    public function test_failed_revision_upload_keeps_existing_evidence_and_cleans_new_file(): void
+    {
+        $owner = User::factory()->create();
+        $seller = $this->createSeller($owner);
+        $request = $this->revisionRequest($seller);
+        $existing = $this->evidence($request);
+        Storage::disk('local')->put($existing->path, 'existing private evidence');
+
+        $storage = new class extends MerchantEvidenceStorage
+        {
+            public function store(UploadedFile $file, SellerProfile $seller, VerificationRequest $request): array
+            {
+                $path = 'merchant-evidence/testing/revision-new.jpg';
+                Storage::disk(self::DISK)->put($path, 'new private evidence');
+
+                return [
+                    'disk' => self::DISK,
+                    'path' => $path,
+                    'original_filename' => 'replacement.jpg',
+                    'mime_type' => 'image/jpeg',
+                    'size' => 128,
+                ];
+            }
+        };
+        $this->app->instance(MerchantEvidenceStorage::class, $storage);
+        VerificationEvidence::creating(fn () => throw new RuntimeException('Simulated DB failure.'));
+
+        $this->actingAs($owner)->patch(route('seller.merchant-verification.update'), array_merge($this->businessData(), [
+            'evidence_category' => VerificationEvidenceType::BusinessActivity->value,
+            'evidence_files' => [UploadedFile::fake()->image('replacement.jpg')],
+        ]))->assertSessionHasErrors('evidence_files');
+
+        $this->assertDatabaseHas('verification_evidences', ['id' => $existing->id]);
+        Storage::disk('local')->assertExists($existing->path);
+        Storage::disk('local')->assertMissing('merchant-evidence/testing/revision-new.jpg');
+        $this->assertSame('Dapur Bawean', $request->fresh()->business_name);
+    }
+
     private function verificationRequest(int $sellerId, string $number = 'VM-2026-TESTREQUEST'): VerificationRequest
     {
         $request = new VerificationRequest($this->businessData());
@@ -392,6 +597,21 @@ class MerchantVerificationTest extends TestCase
         $request->save();
 
         return $request;
+    }
+
+    private function revisionRequest(SellerProfile $seller, string $number = 'VM-2026-REVISION'): VerificationRequest
+    {
+        $request = $this->verificationRequest($seller->id, $number);
+        $request->forceFill([
+            'status' => VerificationRequestStatus::RevisionRequired,
+            'admin_note' => 'Perjelas bukti kegiatan usaha.',
+            'reviewing_at' => now()->subHour(),
+            'reviewed_at' => now()->subMinute(),
+        ])->save();
+        $seller->verification_status = SellerVerificationStatus::Pending;
+        $seller->save();
+
+        return $request->refresh();
     }
 
     private function evidence(VerificationRequest $request): VerificationEvidence

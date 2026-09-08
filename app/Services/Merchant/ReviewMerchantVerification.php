@@ -128,4 +128,115 @@ class ReviewMerchantVerification
             return $request->refresh();
         });
     }
+
+    public function requestRevision(VerificationRequest $verificationRequest, User $admin, string $reason): VerificationRequest
+    {
+        return $this->decide(
+            $verificationRequest,
+            $admin,
+            VerificationRequestStatus::RevisionRequired,
+            SellerVerificationStatus::Pending,
+            ModerationAction::MERCHANT_REVISION_REQUESTED,
+            $reason,
+        );
+    }
+
+    public function reject(VerificationRequest $verificationRequest, User $admin, string $reason): VerificationRequest
+    {
+        return $this->decide(
+            $verificationRequest,
+            $admin,
+            VerificationRequestStatus::Rejected,
+            SellerVerificationStatus::Rejected,
+            ModerationAction::MERCHANT_REJECTED,
+            $reason,
+        );
+    }
+
+    private function decide(
+        VerificationRequest $verificationRequest,
+        User $admin,
+        VerificationRequestStatus $targetStatus,
+        SellerVerificationStatus $sellerStatus,
+        string $action,
+        string $reason,
+    ): VerificationRequest {
+        Gate::forUser($admin)->authorize('access-admin');
+
+        return DB::transaction(function () use ($verificationRequest, $admin, $targetStatus, $sellerStatus, $action, $reason): VerificationRequest {
+            $request = VerificationRequest::query()->lockForUpdate()->findOrFail($verificationRequest->getKey());
+
+            $seller = SellerProfile::query()->with('user')->lockForUpdate()->find($request->seller_profile_id);
+
+            if ($request->status === $targetStatus) {
+                $expectedActiveMarker = $targetStatus === VerificationRequestStatus::RevisionRequired
+                    ? $request->seller_profile_id
+                    : null;
+
+                if ($request->reviewed_by === $admin->getKey()
+                    && $request->active_seller_profile_id === $expectedActiveMarker
+                    && $seller?->seller_type === SellerType::Personal
+                    && $seller->verification_status === $sellerStatus
+                    && $seller->verified_by === null
+                    && $seller->verified_at === null) {
+                    return $request;
+                }
+
+                throw ValidationException::withMessages([
+                    'decision' => 'Status pengajuan dan profil penjual tidak konsisten.',
+                ]);
+            }
+
+            if ($request->status !== VerificationRequestStatus::Reviewing) {
+                throw ValidationException::withMessages([
+                    'decision' => 'Pengajuan harus sedang diperiksa sebelum keputusan ini dapat dibuat.',
+                ]);
+            }
+
+            if ($request->reviewed_by !== $admin->getKey()) {
+                throw ValidationException::withMessages([
+                    'decision' => 'Pengajuan ini sedang diperiksa oleh admin lain.',
+                ]);
+            }
+
+            if ($seller === null || $seller->seller_type !== SellerType::Personal
+                || $seller->verification_status !== SellerVerificationStatus::Pending
+                || $seller->user === null || $seller->user->trashed()
+                || $seller->user->status !== UserStatus::Active) {
+                throw ValidationException::withMessages([
+                    'decision' => 'Pengajuan tidak lagi memenuhi syarat untuk diproses.',
+                ]);
+            }
+
+            $decidedAt = now();
+            $request->forceFill([
+                'status' => $targetStatus,
+                'active_seller_profile_id' => $targetStatus === VerificationRequestStatus::Rejected
+                    ? null
+                    : $seller->getKey(),
+                'reviewed_at' => $decidedAt,
+                'admin_note' => $reason,
+            ])->save();
+
+            $seller->forceFill([
+                'seller_type' => SellerType::Personal,
+                'verification_status' => $sellerStatus,
+                'verified_by' => null,
+                'verified_at' => null,
+            ])->save();
+
+            $this->audit->record(
+                $admin,
+                $request,
+                $action,
+                $reason,
+                [
+                    'request_status' => ['from' => 'reviewing', 'to' => $targetStatus->value],
+                    'verification_status' => ['from' => 'pending', 'to' => $sellerStatus->value],
+                ],
+            );
+
+            return $request->refresh();
+        });
+    }
 }

@@ -13,6 +13,10 @@ class ModerationAction extends Model
 
     public const MERCHANT_APPROVED = 'merchant_approved';
 
+    public const MERCHANT_REVISION_REQUESTED = 'merchant_revision_requested';
+
+    public const MERCHANT_REJECTED = 'merchant_rejected';
+
     public const UPDATED_AT = null;
 
     public function admin(): BelongsTo

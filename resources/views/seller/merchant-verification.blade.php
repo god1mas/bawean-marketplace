@@ -7,12 +7,20 @@
         VerificationRequestStatus::Rejected => 'danger',
         default => 'neutral',
     };
+    $isRevision = $verificationRequest?->status === VerificationRequestStatus::RevisionRequired;
+    $formSource = $isRevision ? $verificationRequest : null;
 @endphp
 
 <x-layouts.app title="Pengajuan merchant" robots="noindex, nofollow">
     <div class="mx-auto w-full max-w-3xl">
         <x-ui.section-heading description="Ajukan data usaha dan bukti pendukung untuk pemeriksaan manual.">
-            Upgrade merchant
+            @if ($isRevision)
+                Perbaiki pengajuan merchant
+            @elseif ($verificationRequest?->status === VerificationRequestStatus::Rejected)
+                Status pengajuan merchant
+            @else
+                Upgrade merchant
+            @endif
         </x-ui.section-heading>
 
         <x-ui.alert variant="info" class="mt-6" title="Pemeriksaan dilakukan manual">
@@ -30,9 +38,19 @@
                 </div>
 
                 @if ($verificationRequest->admin_note && in_array($verificationRequest->status, [VerificationRequestStatus::RevisionRequired, VerificationRequestStatus::Rejected], true))
-                    <p class="mt-4 rounded-sm border border-border bg-surface p-3 text-sm text-ink">
+                    <p class="mt-4 whitespace-pre-line break-words rounded-sm border border-border bg-surface p-3 text-sm text-ink">
                         <span class="font-semibold">Catatan pemeriksaan:</span> {{ $verificationRequest->admin_note }}
                     </p>
+                @endif
+
+                @if ($isRevision)
+                    <x-ui.alert variant="warning" class="mt-4" title="Pengajuan belum ditolak">
+                        Perbaiki data atau bukti sesuai catatan pemeriksaan, simpan perubahan, lalu kirim ulang pengajuan yang sama.
+                    </x-ui.alert>
+                @elseif ($verificationRequest->status === VerificationRequestStatus::Rejected)
+                    <x-ui.alert variant="error" class="mt-4" title="Pengajuan ditutup">
+                        Pengajuan ini telah ditolak dan tidak dapat dikirim ulang. Data serta riwayat bukti tetap tersimpan.
+                    </x-ui.alert>
                 @endif
 
                 @if ($verificationRequest->evidences->isNotEmpty())
@@ -44,7 +62,16 @@
                                     <p class="break-words text-sm font-medium text-ink">{{ $evidence->original_filename }}</p>
                                     <p class="text-xs text-muted">{{ $evidence->category->label() }} · {{ Number::fileSize($evidence->size) }}</p>
                                 </div>
-                                <x-ui.action-link href="{{ route('seller.merchant-verification.evidence', $evidence) }}">Unduh bukti</x-ui.action-link>
+                                <div class="flex flex-wrap gap-2">
+                                    <x-ui.action-link href="{{ route('seller.merchant-verification.evidence', $evidence) }}">Unduh bukti</x-ui.action-link>
+                                    @if ($isRevision)
+                                        <form method="POST" action="{{ route('seller.merchant-verification.evidence.destroy', $evidence) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-ui.button type="submit" variant="danger">Hapus bukti</x-ui.button>
+                                        </form>
+                                    @endif
+                                </div>
                             </li>
                         @endforeach
                     </ul>
@@ -52,11 +79,14 @@
             </section>
         @endif
 
-        @if ($maySubmit)
+        @if ($maySubmit || $isRevision)
             <x-ui.form-errors :bag="$errors" class="mt-6" />
 
-            <form method="POST" action="{{ route('seller.merchant-verification.store') }}" enctype="multipart/form-data" class="mt-7 space-y-6">
+            <form method="POST" action="{{ $isRevision ? route('seller.merchant-verification.update') : route('seller.merchant-verification.store') }}" enctype="multipart/form-data" class="mt-7 space-y-6">
                 @csrf
+                @if ($isRevision)
+                    @method('PATCH')
+                @endif
 
                 <fieldset class="grid gap-5 md:grid-cols-2">
                     <legend class="col-span-full text-lg font-semibold text-ink">Data usaha</legend>
@@ -64,7 +94,7 @@
                     <div>
                         <x-ui.label for="business_name" required>Nama usaha</x-ui.label>
                         <x-ui.input id="business_name" required maxlength="150" autocomplete="organization"
-                            :value="old('business_name', $seller->display_name)" :invalid="$errors->has('business_name')"
+                            :value="old('business_name', $formSource?->business_name ?? $seller->display_name)" :invalid="$errors->has('business_name')"
                             aria-describedby="{{ $errors->has('business_name') ? 'business-name-error' : '' }}" />
                         <x-ui.validation-error id="business-name-error" :messages="$errors->get('business_name')" />
                     </div>
@@ -72,14 +102,14 @@
                     <div>
                         <x-ui.label for="owner_name" required>Nama penanggung jawab</x-ui.label>
                         <x-ui.input id="owner_name" required maxlength="120" autocomplete="name"
-                            :value="old('owner_name', auth()->user()->name)" :invalid="$errors->has('owner_name')"
+                            :value="old('owner_name', $formSource?->owner_name ?? auth()->user()->name)" :invalid="$errors->has('owner_name')"
                             aria-describedby="{{ $errors->has('owner_name') ? 'owner-name-error' : '' }}" />
                         <x-ui.validation-error id="owner-name-error" :messages="$errors->get('owner_name')" />
                     </div>
 
                     <div>
                         <x-ui.label for="business_category" required>Kategori usaha</x-ui.label>
-                        <x-ui.input id="business_category" required maxlength="100" :value="old('business_category')"
+                        <x-ui.input id="business_category" required maxlength="100" :value="old('business_category', $formSource?->business_category)"
                             :invalid="$errors->has('business_category')"
                             aria-describedby="business-category-help{{ $errors->has('business_category') ? ' business-category-error' : '' }}" />
                         <x-ui.hint id="business-category-help">Contoh: kuliner, kerajinan, jasa, atau hasil laut.</x-ui.hint>
@@ -88,7 +118,7 @@
 
                     <div>
                         <x-ui.label for="business_number">NIB / nomor izin usaha (opsional)</x-ui.label>
-                        <x-ui.input id="business_number" maxlength="100" :value="old('business_number')"
+                        <x-ui.input id="business_number" maxlength="100" :value="old('business_number', $formSource?->business_number)"
                             :invalid="$errors->has('business_number')"
                             aria-describedby="business-number-help{{ $errors->has('business_number') ? ' business-number-error' : '' }}" />
                         <x-ui.hint id="business-number-help">Kosongkan jika usaha belum memiliki NIB atau nomor izin.</x-ui.hint>
@@ -97,7 +127,7 @@
 
                     <div class="md:col-span-2">
                         <x-ui.label for="business_description" required>Deskripsi usaha</x-ui.label>
-                        <x-ui.textarea id="business_description" required maxlength="5000" :value="old('business_description')"
+                        <x-ui.textarea id="business_description" required maxlength="5000" :value="old('business_description', $formSource?->business_description)"
                             :invalid="$errors->has('business_description')"
                             aria-describedby="business-description-help{{ $errors->has('business_description') ? ' business-description-error' : '' }}" />
                         <x-ui.hint id="business-description-help">Jelaskan produk, layanan, dan kegiatan usaha yang dijalankan.</x-ui.hint>
@@ -114,7 +144,7 @@
                             aria-describedby="{{ $errors->has('district') ? 'merchant-district-error' : '' }}">
                             <option value="">Pilih kecamatan</option>
                             @foreach (['Sangkapura', 'Tambak'] as $district)
-                                <option value="{{ $district }}" @selected(old('district', $seller->district) === $district)>{{ $district }}</option>
+                                <option value="{{ $district }}" @selected(old('district', $formSource?->district ?? $seller->district) === $district)>{{ $district }}</option>
                             @endforeach
                         </x-ui.select>
                         <x-ui.validation-error id="merchant-district-error" :messages="$errors->get('district')" />
@@ -122,7 +152,7 @@
 
                     <div>
                         <x-ui.label for="village" required>Desa</x-ui.label>
-                        <x-ui.input id="village" required maxlength="100" :value="old('village', $seller->village)"
+                        <x-ui.input id="village" required maxlength="100" :value="old('village', $formSource?->village ?? $seller->village)"
                             :invalid="$errors->has('village')"
                             aria-describedby="{{ $errors->has('village') ? 'merchant-village-error' : '' }}" />
                         <x-ui.validation-error id="merchant-village-error" :messages="$errors->get('village')" />
@@ -130,7 +160,7 @@
 
                     <div class="md:col-span-2">
                         <x-ui.label for="address" required>Alamat usaha</x-ui.label>
-                        <x-ui.input id="address" required maxlength="255" :value="old('address', $seller->address_text)"
+                        <x-ui.input id="address" required maxlength="255" :value="old('address', $formSource?->address ?? $seller->address_text)"
                             :invalid="$errors->has('address')"
                             aria-describedby="address-help{{ $errors->has('address') ? ' merchant-address-error' : '' }}" />
                         <x-ui.hint id="address-help">Alamat ini dipakai untuk pemeriksaan dan tidak ditampilkan sebagai alamat publik.</x-ui.hint>
@@ -140,7 +170,7 @@
                     <div class="md:col-span-2">
                         <x-ui.label for="whatsapp_number" required>Nomor WhatsApp usaha</x-ui.label>
                         <x-ui.input id="whatsapp_number" type="tel" required maxlength="20" autocomplete="tel"
-                            :value="old('whatsapp_number', $seller->whatsapp_number)" :invalid="$errors->has('whatsapp_number')"
+                            :value="old('whatsapp_number', $formSource?->whatsapp_number ?? $seller->whatsapp_number)" :invalid="$errors->has('whatsapp_number')"
                             aria-describedby="merchant-whatsapp-help{{ $errors->has('whatsapp_number') ? ' merchant-whatsapp-error' : '' }}" />
                         <x-ui.hint id="merchant-whatsapp-help">Nomor digunakan admin bila perlu mengklarifikasi pengajuan.</x-ui.hint>
                         <x-ui.validation-error id="merchant-whatsapp-error" :messages="$errors->get('whatsapp_number')" />
@@ -151,8 +181,8 @@
                     <legend class="text-lg font-semibold text-ink">Bukti usaha</legend>
 
                     <div>
-                        <x-ui.label for="evidence_category" required>Kategori bukti</x-ui.label>
-                        <x-ui.select id="evidence_category" required :invalid="$errors->has('evidence_category')"
+                        <x-ui.label for="evidence_category" :required="! $isRevision">Kategori bukti</x-ui.label>
+                        <x-ui.select id="evidence_category" :required="! $isRevision" :invalid="$errors->has('evidence_category')"
                             aria-describedby="evidence-category-help{{ $errors->has('evidence_category') ? ' evidence-category-error' : '' }}">
                             <option value="">Pilih kategori</option>
                             @foreach ($evidenceTypes as $type)
@@ -164,8 +194,8 @@
                     </div>
 
                     <div>
-                        <x-ui.label for="evidence_files" required>File bukti</x-ui.label>
-                        <x-ui.input id="evidence_files" name="evidence_files[]" type="file" required multiple
+                        <x-ui.label for="evidence_files" :required="! $isRevision">{{ $isRevision ? 'Tambahkan bukti pengganti (opsional)' : 'File bukti' }}</x-ui.label>
+                        <x-ui.input id="evidence_files" name="evidence_files[]" type="file" :required="! $isRevision" multiple
                             accept="image/jpeg,image/png,application/pdf" :invalid="$errors->has('evidence_files') || $errors->has('evidence_files.*')"
                             aria-describedby="evidence-files-help{{ $errors->has('evidence_files') || $errors->has('evidence_files.*') ? ' evidence-files-error' : '' }}" />
                         <x-ui.hint id="evidence-files-help">Unggah 1–6 file JPEG, PNG, atau PDF. Maksimal 5 MB per file. File disimpan privat.</x-ui.hint>
@@ -173,12 +203,21 @@
                     </div>
                 </fieldset>
 
-                <x-ui.button type="submit" class="w-full sm:w-auto">Kirim pengajuan merchant</x-ui.button>
+                <x-ui.button type="submit" class="w-full sm:w-auto">{{ $isRevision ? 'Simpan perbaikan' : 'Kirim pengajuan merchant' }}</x-ui.button>
             </form>
-        @elseif ($verificationRequest?->status === VerificationRequestStatus::RevisionRequired)
-            <x-ui.alert variant="warning" class="mt-6" title="Perbaikan akan tersedia pada tahap review">
-                Pengajuan ini tetap tersimpan beserta riwayat pemeriksaannya. Fitur kirim ulang akan menggunakan pengajuan yang sama.
-            </x-ui.alert>
+
+            @if ($isRevision)
+                <form method="POST" action="{{ route('seller.merchant-verification.resubmit') }}" class="mt-8 space-y-4 border-t border-border pt-6">
+                    @csrf
+                    <div class="flex items-start gap-3">
+                        <x-ui.checkbox id="resubmit_confirmation" required :invalid="$errors->has('resubmit_confirmation')" aria-describedby="resubmit-help resubmit-confirmation-error" />
+                        <x-ui.label for="resubmit_confirmation" class="pt-0.5">Saya sudah memeriksa kembali data dan bukti pengajuan.</x-ui.label>
+                    </div>
+                    <x-ui.hint id="resubmit-help">Pengajuan yang sama akan kembali ke antrean pemeriksaan. Riwayat keputusan sebelumnya tetap tersimpan.</x-ui.hint>
+                    <x-ui.validation-error id="resubmit-confirmation-error" :messages="$errors->get('resubmit_confirmation')" />
+                    <x-ui.button type="submit" class="w-full sm:w-auto">Kirim ulang untuk diperiksa</x-ui.button>
+                </form>
+            @endif
         @endif
     </div>
 </x-layouts.app>

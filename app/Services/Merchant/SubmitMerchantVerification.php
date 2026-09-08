@@ -45,6 +45,17 @@ class SubmitMerchantVerification
                     ]);
                 }
 
+                $hasRejectedRequest = $seller->verificationRequests()
+                    ->where('status', VerificationRequestStatus::Rejected)
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($seller->verification_status === SellerVerificationStatus::Rejected || $hasRejectedRequest) {
+                    throw ValidationException::withMessages([
+                        'business_name' => 'Pengajuan merchant sebelumnya telah ditutup dan tidak dapat diajukan ulang.',
+                    ]);
+                }
+
                 $hasActiveRequest = $seller->verificationRequests()
                     ->whereIn('status', array_map(
                         fn (VerificationRequestStatus $status) => $status->value,

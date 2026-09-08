@@ -1291,11 +1291,16 @@ seller verification fields, and moderation action in one transaction.
 
 ## 11.6 Rejection/revision
 
-**Status:** `READY-PARTIAL`
+**Status:** `DONE`
 
-Must preserve actionable reason.
-
-Exact revision-state modeling may depend on final status conflict decisions.
+Implemented using the locked DEC-027 transitions: the recorded reviewer may
+move a reviewing request to `revision_required` or `rejected` with an explicit
+reason and append-only moderation action. A revision keeps the same active
+request; its owner may correct application data, add or remove authorized
+private evidence, and explicitly resubmit it to `pending` when at least one
+valid evidence remains. Rejection is terminal for the v1 flow and exposes no
+reapplication action. Seller type and verification metadata remain unchanged
+until atomic approval.
 
 ---
 
