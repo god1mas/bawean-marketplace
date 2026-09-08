@@ -11,6 +11,10 @@ class ModerationAction extends Model
 {
     public const REPORT_REVIEW_STARTED = 'report_review_started';
 
+    public const REPORT_RESOLVED = 'report_resolved';
+
+    public const REPORT_REJECTED = 'report_rejected';
+
     public const MERCHANT_REVIEW_STARTED = 'merchant_review_started';
 
     public const MERCHANT_APPROVED = 'merchant_approved';

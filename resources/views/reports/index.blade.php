@@ -16,6 +16,9 @@
                         <p class="mt-1 break-all text-sm text-muted">Nomor laporan: {{ $report->report_number }}</p>
                         <p class="mt-2 text-sm text-ink">{{ $report->reason->label() }}</p>
                         <p class="mt-1 text-sm text-muted">Dikirim {{ $report->created_at->locale('id')->diffForHumans() }}</p>
+                        @if ($report->status->isTerminal() && filled($report->resolution))
+                            <p class="mt-3 rounded-sm bg-surface px-3 py-2 text-sm text-ink"><span class="font-semibold">Hasil:</span> {{ $report->resolution }}</p>
+                        @endif
                     </div>
                     <x-ui.badge variant="neutral">{{ $report->status->label() }}</x-ui.badge>
                 </article>

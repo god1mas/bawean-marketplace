@@ -17,7 +17,7 @@
 
         <x-ui.form-errors :bag="$errors" class="mt-6" />
 
-        <form method="POST" action="{{ route('reports.store', $product) }}" class="mt-6 space-y-5">
+        <form method="POST" action="{{ route('reports.store', $product) }}" enctype="multipart/form-data" class="mt-6 space-y-5">
             @csrf
             <div>
                 <x-ui.label for="reason" required>Alasan laporan</x-ui.label>
@@ -29,6 +29,15 @@
                     @endforeach
                 </x-ui.select>
                 <x-ui.validation-error id="reason-error" :messages="$errors->get('reason')" />
+            </div>
+
+            <div>
+                <x-ui.label for="evidence_files">Bukti pendukung (opsional)</x-ui.label>
+                <x-ui.input id="evidence_files" name="evidence_files[]" type="file" multiple accept="image/jpeg,image/png,application/pdf"
+                    :invalid="$errors->has('evidence_files') || $errors->has('evidence_files.*')"
+                    aria-describedby="evidence-help evidence-error" />
+                <x-ui.hint id="evidence-help">Maksimal 3 file JPEG, PNG, atau PDF; masing-masing maksimal 5 MB. Bukti disimpan privat.</x-ui.hint>
+                <x-ui.validation-error id="evidence-error" :messages="array_merge($errors->get('evidence_files'), $errors->get('evidence_files.*'))" />
             </div>
 
             <div>

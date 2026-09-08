@@ -6,6 +6,7 @@ use App\Enums\ReportReason;
 use App\Enums\UserStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\File;
 use Illuminate\Validation\Validator;
 
 class StoreReportRequest extends FormRequest
@@ -25,6 +26,13 @@ class StoreReportRequest extends FormRequest
             'reporter_contact' => [Rule::prohibitedIf($this->user() !== null), 'nullable', 'string', 'max:150'],
             'challenge_answer' => [Rule::requiredIf($this->user() === null), 'nullable', 'integer'],
             'report_accuracy' => ['accepted'],
+            'evidence_files' => ['nullable', 'array', 'max:3'],
+            'evidence_files.*' => [
+                'bail',
+                'required',
+                File::types(['jpg', 'jpeg', 'png', 'pdf'])->max(5 * 1024),
+                'mimetypes:image/jpeg,image/png,application/pdf',
+            ],
             'reporter_user_id' => ['prohibited'],
             'reporter_ip_hash' => ['prohibited'],
             'product_id' => ['prohibited'],
@@ -66,6 +74,10 @@ class StoreReportRequest extends FormRequest
             'description.min' => 'Jelaskan masalah dengan minimal 20 karakter.',
             'description.max' => 'Penjelasan maksimal 2.000 karakter.',
             'report_accuracy.accepted' => 'Konfirmasi bahwa laporan dibuat berdasarkan informasi yang Anda ketahui.',
+            'evidence_files.max' => 'Maksimal tiga file bukti untuk satu laporan.',
+            'evidence_files.*.mimes' => 'Bukti harus berupa JPEG, PNG, atau PDF yang valid.',
+            'evidence_files.*.mimetypes' => 'Isi bukti harus berupa JPEG, PNG, atau PDF yang valid.',
+            'evidence_files.*.max' => 'Ukuran setiap bukti maksimal 5 MB.',
         ];
     }
 }

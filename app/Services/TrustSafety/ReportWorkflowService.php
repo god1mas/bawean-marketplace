@@ -73,4 +73,83 @@ class ReportWorkflowService
             return $lockedReport->refresh();
         });
     }
+
+    public function resolve(Report $report, User $admin, string $resolution, ?string $adminNote): Report
+    {
+        return $this->decide($report, $admin, ReportStatus::Resolved, $resolution, $adminNote);
+    }
+
+    public function reject(Report $report, User $admin, string $reason, ?string $adminNote): Report
+    {
+        return $this->decide($report, $admin, ReportStatus::Rejected, $reason, $adminNote);
+    }
+
+    private function decide(
+        Report $report,
+        User $admin,
+        ReportStatus $targetStatus,
+        string $resolution,
+        ?string $adminNote,
+    ): Report {
+        Gate::forUser($admin)->authorize('access-admin');
+
+        return DB::transaction(function () use ($report, $admin, $targetStatus, $resolution, $adminNote): Report {
+            $lockedReport = Report::query()->lockForUpdate()->findOrFail($report->getKey());
+
+            if ($lockedReport->status === $targetStatus) {
+                if ($lockedReport->assigned_admin_id === $admin->getKey()
+                    && $lockedReport->hasConsistentWorkflowState()) {
+                    return $lockedReport;
+                }
+
+                throw ValidationException::withMessages(['report' => 'Keputusan laporan tidak konsisten.']);
+            }
+
+            if (! $lockedReport->status->canTransitionTo($targetStatus)
+                || $lockedReport->assigned_admin_id !== $admin->getKey()
+                || ! $lockedReport->hasConsistentWorkflowState()) {
+                throw ValidationException::withMessages([
+                    'report' => 'Hanya pemeriksa yang tercatat dapat memutuskan laporan ini.',
+                ]);
+            }
+
+            $lockedReport->forceFill([
+                'status' => $targetStatus,
+                'resolution' => trim($resolution),
+                'admin_note' => filled($adminNote) ? trim((string) $adminNote) : null,
+                'resolved_at' => now(),
+            ])->save();
+
+            $history = new ReportStatusHistory;
+            $history->forceFill([
+                'from_status' => ReportStatus::Reviewing,
+                'to_status' => $targetStatus,
+                'note' => null,
+                'created_at' => now(),
+            ]);
+            $history->report()->associate($lockedReport);
+            $history->actor()->associate($admin);
+            $history->save();
+
+            $action = new ModerationAction;
+            $action->forceFill([
+                'action' => $targetStatus === ReportStatus::Resolved
+                    ? ModerationAction::REPORT_RESOLVED
+                    : ModerationAction::REPORT_REJECTED,
+                'note' => $lockedReport->admin_note ?? $lockedReport->resolution,
+                'metadata' => [
+                    'report_status' => [
+                        'from' => ReportStatus::Reviewing->value,
+                        'to' => $targetStatus->value,
+                    ],
+                ],
+                'created_at' => now(),
+            ]);
+            $action->admin()->associate($admin);
+            $action->report()->associate($lockedReport);
+            $action->save();
+
+            return $lockedReport->refresh();
+        });
+    }
 }

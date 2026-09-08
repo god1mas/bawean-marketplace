@@ -1377,7 +1377,7 @@ Implemented foundation: the status enum owns the canonical transition map and te
 
 ## 12.2 Private report evidence
 
-**Status:** `READY`
+**Status:** `COMPLETE` — implemented and validated on 8 September 2026.
 
 Add a dedicated `report_evidences` table/model without rewriting the existing reports migration. Allow zero to three private evidence files, including for existing reports. Reuse secure upload/storage conventions: validated MIME and size, server-generated paths, authorized access only, rollback cleanup, and no public storage URL. The older single `reports.evidence_path` column is not used for new evidence persistence.
 
@@ -1385,7 +1385,7 @@ Add a dedicated `report_evidences` table/model without rewriting the existing re
 
 ## 12.3 Admin report queue, detail, and reviewer claim
 
-**Status:** `READY`
+**Status:** `COMPLETE` — implemented and validated on 8 September 2026.
 
 Add `/admin/laporan` queue/detail routes under `auth`, `auth.active`, and `can:access-admin`. Support server-side status, priority, reason, target, and age sorting/filtering with pagination. The first active admin claiming a pending report becomes `assigned_admin_id`; use a transaction and row lock and forbid silent takeover. Evidence is loaded only on an authorized detail request.
 
@@ -1393,7 +1393,7 @@ Add `/admin/laporan` queue/detail routes under `auth`, `auth.active`, and `can:a
 
 ## 12.4 Resolve and reject workflow
 
-**Status:** `READY`
+**Status:** `COMPLETE` — implemented and validated on 8 September 2026.
 
 Only the assigned reviewer may resolve or reject a reviewing report. Require an explicit reason/resolution, confirmation, transaction, row lock, appended status history, and moderation audit. Replay must reject safely or remain idempotent without duplicate history/audit. Internal admin notes never become reporter- or seller-visible copy.
 

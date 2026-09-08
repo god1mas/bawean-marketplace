@@ -43,6 +43,11 @@ class Report extends Model
         return $this->hasMany(ReportStatusHistory::class);
     }
 
+    public function evidences(): HasMany
+    {
+        return $this->hasMany(ReportEvidence::class);
+    }
+
     public function moderationActions(): HasMany
     {
         return $this->hasMany(ModerationAction::class);

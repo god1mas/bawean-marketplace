@@ -5,9 +5,11 @@ namespace App\Providers;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\Product;
+use App\Models\ReportEvidence;
 use App\Models\User;
 use App\Models\VerificationEvidence;
 use App\Policies\ProductPolicy;
+use App\Policies\ReportEvidencePolicy;
 use App\Policies\VerificationEvidencePolicy;
 use App\Services\Identity\DisabledPasswordRecoveryNotifier;
 use App\Services\Identity\IndonesianMobileNumber;
@@ -34,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Product::class, ProductPolicy::class);
+        Gate::policy(ReportEvidence::class, ReportEvidencePolicy::class);
         Gate::policy(VerificationEvidence::class, VerificationEvidencePolicy::class);
 
         foreach (['recovery-request', 'recovery-reset'] as $name) {

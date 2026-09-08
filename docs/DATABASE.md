@@ -361,7 +361,7 @@ Laporan terhadap produk atau penjual. Laporan tamu diperbolehkan agar barang ile
 | seller_profile_id | bigint unsigned | FK, nullable | Target penjual. |
 | reason | varchar(30) | wajib | illegal_item, fraud, false_info, inappropriate, other. |
 | description | text | wajib | Penjelasan singkat pelapor. |
-| evidence_path | varchar(255) | nullable | Bukti privat, hanya admin. |
+| evidence_path | varchar(255) | nullable, legacy | Kompatibilitas desain satu-file lama; bukti baru memakai `report_evidences`. |
 | priority | varchar(15) | default normal | normal, high, urgent. |
 | status | varchar(20) | default pending | pending, reviewing, resolved, rejected. |
 | assigned_admin_id | bigint unsigned | FK, nullable | Admin penanggung jawab. |
@@ -383,6 +383,23 @@ Riwayat append-only untuk halaman status laporan dan audit admin.
 | to_status | varchar(20) | wajib | Status baru. |
 | note | varchar(500) | nullable | Catatan yang aman ditampilkan atau catatan internal sesuai policy. |
 | created_at | timestamp | wajib | Tidak dapat diedit setelah dibuat. |
+
+### 7.4A report_evidences
+
+Bukti laporan baru disimpan sebagai record terpisah sesuai DEC-034. Laporan lama tanpa bukti atau dengan `reports.evidence_path` tetap valid dan tidak memerlukan backfill.
+
+| Kolom | Tipe MySQL | Aturan | Kegunaan |
+| --- | --- | --- | --- |
+| id | bigint unsigned | PK | ID bukti. |
+| report_id | bigint unsigned | FK, indexed, cascade delete | Laporan pemilik bukti. |
+| disk | varchar(30) | default local | Disk Laravel privat. |
+| path | varchar(255) | unique | Path acak buatan server; tidak diterima dari client. |
+| original_filename | varchar(180) | wajib | Nama aman untuk respons unduhan terotorisasi. |
+| mime_type | varchar(100) | wajib | MIME yang diperiksa server. |
+| size | bigint unsigned | wajib | Ukuran file dalam byte. |
+| timestamps | timestamp | wajib | Jejak waktu standar. |
+
+Satu laporan dapat memiliki nol sampai tiga bukti JPEG, PNG, atau PDF, masing-masing maksimal 5 MB. File tidak memiliki URL publik dan hanya dapat diunduh setelah authorization.
 
 ## 7.5 verification_requests
 

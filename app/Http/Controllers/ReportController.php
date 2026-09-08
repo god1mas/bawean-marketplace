@@ -7,11 +7,16 @@ use App\Enums\UserStatus;
 use App\Http\Requests\StoreReportRequest;
 use App\Models\Product;
 use App\Models\Report;
+use App\Models\ReportEvidence;
 use App\Services\Catalog\PublicCatalogQuery;
 use App\Services\TrustSafety\CreateReportService;
+use App\Services\TrustSafety\DownloadReportEvidence;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -42,13 +47,19 @@ class ReportController extends Controller
         CreateReportService $reports,
     ): RedirectResponse {
         $product = $catalog->findProductBySlug($product->slug);
-        $report = $reports->create(
-            $product,
-            $request->user(),
-            ReportReason::from((string) $request->input('reason')),
-            trim((string) $request->input('description')),
-            $request->filled('reporter_contact') ? trim((string) $request->input('reporter_contact')) : null,
-        );
+        try {
+            $report = $reports->create(
+                $product,
+                $request->user(),
+                ReportReason::from((string) $request->input('reason')),
+                trim((string) $request->input('description')),
+                $request->filled('reporter_contact') ? trim((string) $request->input('reporter_contact')) : null,
+                $request->file('evidence_files', []),
+            );
+        } catch (RuntimeException) {
+            return back()->withInput($request->safe()->except('evidence_files'))
+                ->withErrors(['evidence_files' => 'Bukti laporan belum dapat disimpan. Silakan coba lagi.']);
+        }
 
         return redirect()->route('marketplace.product', $product->slug)
             ->with('status', 'Laporan '.$report->report_number.' berhasil dikirim untuk ditinjau.');
@@ -63,6 +74,13 @@ class ReportController extends Controller
                 ->latest()
                 ->paginate(15),
         ]);
+    }
+
+    public function evidence(ReportEvidence $evidence, DownloadReportEvidence $download): StreamedResponse
+    {
+        Gate::authorize('view', $evidence);
+
+        return $download->response($evidence);
     }
 
     private function ensureActiveActor(Request $request): void

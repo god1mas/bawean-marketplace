@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\MerchantVerificationController as AdminMerchantVerificationController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\MerchantVerificationController;
 use App\Http\Controllers\PasswordRecoveryController;
@@ -47,6 +48,8 @@ Route::post('/keluar', [SessionController::class, 'destroy'])->middleware('auth'
 
 Route::middleware(['auth', 'auth.active'])->group(function () {
     Route::get('/laporan-saya', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/laporan-saya/bukti/{evidence}', [ReportController::class, 'evidence'])
+        ->whereNumber('evidence')->name('reports.evidence');
     Route::get('/favorit', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/produk/{product}/favorit', [FavoriteController::class, 'store'])
         ->whereNumber('product')->middleware('throttle:engagement')->name('favorites.store');
@@ -104,4 +107,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.active', 'can:
         ->whereNumber('verificationRequest')->name('verifications.request-revision');
     Route::patch('/verifikasi/{verificationRequest}/tolak', [AdminMerchantVerificationController::class, 'reject'])
         ->whereNumber('verificationRequest')->name('verifications.reject');
+    Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
+    Route::get('/laporan/bukti/{evidence}', [AdminReportController::class, 'evidence'])
+        ->whereNumber('evidence')->name('reports.evidence');
+    Route::get('/laporan/{report}', [AdminReportController::class, 'show'])
+        ->whereNumber('report')->name('reports.show');
+    Route::patch('/laporan/{report}/mulai', [AdminReportController::class, 'claim'])
+        ->whereNumber('report')->name('reports.claim');
+    Route::patch('/laporan/{report}/selesaikan', [AdminReportController::class, 'resolve'])
+        ->whereNumber('report')->name('reports.resolve');
+    Route::patch('/laporan/{report}/tolak', [AdminReportController::class, 'reject'])
+        ->whereNumber('report')->name('reports.reject');
 });
