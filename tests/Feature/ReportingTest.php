@@ -84,17 +84,21 @@ class ReportingTest extends TestCase
             ->post(route('reports.store', $product), $this->validPayload([
                 'challenge_answer' => 8,
                 'reporter_user_id' => User::factory()->create()->id,
+                'reporter_ip_hash' => hash('sha256', 'forged'),
                 'product_id' => 999,
                 'seller_profile_id' => $product->seller_profile_id,
+                'evidence_path' => 'reports/forged.jpg',
                 'priority' => ReportPriority::Normal->value,
                 'status' => ReportStatus::Resolved->value,
                 'assigned_admin_id' => 1,
+                'resolution' => 'Tidak boleh masuk',
                 'admin_note' => 'Tidak boleh masuk',
                 'resolved_at' => now()->toDateTimeString(),
             ]))
             ->assertSessionHasErrors([
-                'reporter_user_id', 'product_id', 'seller_profile_id', 'priority',
-                'status', 'assigned_admin_id', 'admin_note', 'resolved_at',
+                'reporter_user_id', 'reporter_ip_hash', 'product_id', 'seller_profile_id',
+                'evidence_path', 'priority', 'status', 'assigned_admin_id', 'resolution',
+                'admin_note', 'resolved_at',
             ]);
 
         $this->assertDatabaseCount('reports', 0);
@@ -202,6 +206,7 @@ class ReportingTest extends TestCase
         $report = $this->createReport($owner, $product, '<script>alert(1)</script> description');
         $history = new ReportStatusHistory;
         $history->forceFill([
+            'from_status' => ReportStatus::Pending,
             'to_status' => ReportStatus::Reviewing,
             'note' => 'CATATAN-HISTORY-PRIVATE',
             'created_at' => now(),

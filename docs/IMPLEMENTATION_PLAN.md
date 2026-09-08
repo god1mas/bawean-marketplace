@@ -1359,7 +1359,7 @@ Locked boundaries:
 
 ## 12.1 Report workflow foundation and state-machine hardening
 
-**Status:** `READY`
+**Status:** `COMPLETE` — implemented and validated on 8 September 2026.
 
 Preserve the canonical statuses and only these v1 transitions:
 
@@ -1370,6 +1370,8 @@ reviewing -> rejected
 ```
 
 There is no reopen path. `resolved` means supported and/or handled; it may have no target action. `rejected` means dismissed as unsupported, insufficient, irrelevant, or otherwise not actionable. Keep initial history append-only and preserve the exactly-one-target invariant for product/seller reports.
+
+Implemented foundation: the status enum owns the canonical transition map and terminal-state semantics; `ReportWorkflowService` provides the transaction- and row-lock-protected reviewer claim used by the future admin flow. The first active admin is preserved, same-reviewer replay is idempotent, competing claims are rejected, and the claim appends one status history plus one moderation audit record atomically. Report state/target consistency and append-only history are enforced at the domain model boundary. Resolve/reject commands and their UI remain Phase 8.4.
 
 ---
 

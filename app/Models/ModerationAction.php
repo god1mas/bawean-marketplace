@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([])]
 class ModerationAction extends Model
 {
+    public const REPORT_REVIEW_STARTED = 'report_review_started';
+
     public const MERCHANT_REVIEW_STARTED = 'merchant_review_started';
 
     public const MERCHANT_APPROVED = 'merchant_approved';

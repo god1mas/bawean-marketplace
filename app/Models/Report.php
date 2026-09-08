@@ -48,6 +48,32 @@ class Report extends Model
         return $this->hasMany(ModerationAction::class);
     }
 
+    public function hasExactlyOneTarget(): bool
+    {
+        return ($this->product_id !== null) !== ($this->seller_profile_id !== null);
+    }
+
+    public function hasConsistentWorkflowState(): bool
+    {
+        if (! $this->hasExactlyOneTarget()) {
+            return false;
+        }
+
+        return match ($this->status) {
+            ReportStatus::Pending => $this->assigned_admin_id === null
+                && $this->resolution === null
+                && $this->admin_note === null
+                && $this->resolved_at === null,
+            ReportStatus::Reviewing => $this->assigned_admin_id !== null
+                && $this->resolution === null
+                && $this->resolved_at === null,
+            ReportStatus::Resolved, ReportStatus::Rejected => $this->assigned_admin_id !== null
+                && $this->resolved_at !== null
+                && is_string($this->resolution)
+                && trim($this->resolution) !== '',
+        };
+    }
+
     protected function casts(): array
     {
         return [

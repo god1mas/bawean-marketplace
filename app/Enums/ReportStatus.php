@@ -9,6 +9,28 @@ enum ReportStatus: string
     case Resolved = 'resolved';
     case Rejected = 'rejected';
 
+    /**
+     * @return list<self>
+     */
+    public function allowedTransitions(): array
+    {
+        return match ($this) {
+            self::Pending => [self::Reviewing],
+            self::Reviewing => [self::Resolved, self::Rejected],
+            self::Resolved, self::Rejected => [],
+        };
+    }
+
+    public function canTransitionTo(self $status): bool
+    {
+        return in_array($status, $this->allowedTransitions(), true);
+    }
+
+    public function isTerminal(): bool
+    {
+        return in_array($this, [self::Resolved, self::Rejected], true);
+    }
+
     public function label(): string
     {
         return match ($this) {
