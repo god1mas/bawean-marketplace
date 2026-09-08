@@ -701,8 +701,8 @@ pending
 reviewing
   ↓
 ├── approved
-├── rejected
-└── revision requested where product flow supports it
+├── revision_required → seller memperbaiki dan mengirim ulang request yang sama ke pending
+└── rejected
 ```
 
 ### On approved
@@ -727,7 +727,7 @@ Pasar selling capability remains
   ↓
 Admin reason visible in actionable language
   ↓
-New application may be created according to policy
+Pengajuan ditutup sebagai histori terminal; tidak ada pengajuan ulang pada workflow v1
 ```
 
 ### Security
@@ -735,7 +735,7 @@ New application may be created according to policy
 Supporting documents:
 
 - private storage;
-- admin-only authorization;
+- authorization restricted to the owning seller and active admins;
 - short-lived signed URL if exposed to authorized admin;
 - never appear in public seller profile.
 

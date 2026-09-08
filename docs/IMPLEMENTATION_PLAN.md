@@ -1235,7 +1235,7 @@ Can implement generic business profile fields:
 - contact.
 
 Submission requires at least one supporting business evidence. NIB and KTP are
-not mandatory. Status review/decision actions remain later Phase 7 work.
+not mandatory. Review and decision actions are implemented in Sections 11.4–11.6.
 
 ---
 
@@ -1310,9 +1310,23 @@ until atomic approval.
 
 `MerchantPublishingService` enforces eligibility.
 
-Pending and reviewing applicants remain unable to publish UMKM listings. A
-successfully approved merchant may publish only after the existing product,
-category, image, and authorization rules also pass.
+Pending, reviewing, revision-required, and rejected applicants remain unable to
+create or publish UMKM listings. Listing space cannot be changed through product
+update. A successfully approved merchant may publish only after the existing
+product, category, image, and authorization rules also pass.
+
+---
+
+## 11.8 Merchant verification integration audit
+
+**Status:** `DONE` for Phase 7.9
+
+The canonical state machine, seller-profile synchronization, one-active-request
+constraint, reviewer ownership, private evidence lifecycle, privileged payload
+boundaries, and create/update/publish UMKM integration were audited together.
+Concrete consistency checks are enforced at initial submission and review claim;
+approval replay remains restricted to the recorded reviewer. This audit does not
+close Phase 7 or introduce Phase 7.10 work.
 
 ---
 

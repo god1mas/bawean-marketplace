@@ -299,6 +299,15 @@ class MerchantVerificationTest extends TestCase
         ]);
         $this->assertDatabaseCount('verification_requests', 1);
         $this->assertSame(SellerType::Personal, $other->fresh()->seller_type);
+
+        $inconsistentUser = User::factory()->create();
+        $inconsistentSeller = $this->createSeller($inconsistentUser);
+        $inconsistentSeller->seller_type = SellerType::Merchant;
+        $inconsistentSeller->save();
+        $this->actingAs($inconsistentUser)
+            ->post(route('seller.merchant-verification.store'), $this->validPayload())
+            ->assertSessionHasErrors('business_name');
+        $this->assertDatabaseCount('verification_requests', 1);
     }
 
     public function test_evidence_validation_rejects_missing_executable_and_oversized_files(): void
@@ -442,6 +451,16 @@ class MerchantVerificationTest extends TestCase
         $this->assertDatabaseMissing('verification_evidences', ['id' => $existing->id]);
         Storage::disk('local')->assertMissing($existing->path);
         $this->assertDatabaseHas('verification_evidences', ['id' => $added->id]);
+
+        $this->patch(route('seller.merchant-verification.update'), array_merge($this->businessData(), [
+            'evidence_category' => VerificationEvidenceType::BusinessActivity->value,
+            'evidence_files' => array_map(
+                fn (int $index) => UploadedFile::fake()->image("tambahan-{$index}.jpg"),
+                range(1, 6),
+            ),
+        ]))->assertSessionHasErrors('evidence_files');
+        $this->assertSame(1, $request->evidences()->count());
+        $this->assertCount(1, Storage::disk('local')->allFiles("merchant-evidence/{$seller->id}/{$request->id}"));
     }
 
     public function test_valid_resubmission_reuses_request_preserves_history_and_stays_unverified(): void
@@ -514,6 +533,19 @@ class MerchantVerificationTest extends TestCase
             'business_name' => '',
         ]))->assertSessionHasErrors('business_name');
         $this->assertSame('Dapur Bawean', $request->fresh()->business_name);
+
+        $this->patch(route('seller.merchant-verification.update'), array_merge($this->businessData(), [
+            'status' => VerificationRequestStatus::Approved->value,
+            'seller_type' => SellerType::Merchant->value,
+            'verification_status' => SellerVerificationStatus::Verified->value,
+            'verified_by' => $owner->id,
+            'active_seller_profile_id' => $seller->id,
+            'path' => '../../private.pdf',
+        ]))->assertSessionHasErrors([
+            'status', 'seller_type', 'verification_status', 'verified_by',
+            'active_seller_profile_id', 'path',
+        ]);
+        $this->assertSame(VerificationRequestStatus::RevisionRequired, $request->fresh()->status);
 
         $this->evidence($request);
         $request->forceFill([

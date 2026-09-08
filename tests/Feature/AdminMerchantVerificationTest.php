@@ -148,6 +148,17 @@ class AdminMerchantVerificationTest extends TestCase
 
         $approved = $this->verificationRequest($this->createSeller(), VerificationRequestStatus::Approved, $firstAdmin);
         $this->patch(route('admin.verifications.start', $approved))->assertSessionHasErrors('review');
+
+        $inconsistentSeller = $this->createSeller();
+        $inconsistent = $this->verificationRequest($inconsistentSeller);
+        $inconsistentSeller->verification_status = SellerVerificationStatus::Unverified;
+        $inconsistentSeller->save();
+        $this->patch(route('admin.verifications.start', $inconsistent))->assertSessionHasErrors('review');
+        $this->assertSame(VerificationRequestStatus::Pending, $inconsistent->fresh()->status);
+        $this->assertDatabaseMissing('moderation_actions', [
+            'verification_request_id' => $inconsistent->id,
+            'action' => ModerationAction::MERCHANT_REVIEW_STARTED,
+        ]);
     }
 
     public function test_start_review_rejects_privileged_input_without_changing_state(): void
@@ -273,6 +284,12 @@ class AdminMerchantVerificationTest extends TestCase
         $this->assertSame($admin->id, $seller->fresh()->verified_by);
         $this->assertTrue($verifiedAt->equalTo($seller->fresh()->verified_at));
         $this->assertTrue($reviewedAt->equalTo($request->fresh()->reviewed_at));
+        $this->assertSame($auditCount, ModerationAction::query()->where('action', ModerationAction::MERCHANT_APPROVED)->count());
+
+        $otherAdmin = $this->admin();
+        $this->actingAs($otherAdmin)->patch(route('admin.verifications.approve', $request), $this->approvalPayload())
+            ->assertSessionHasErrors('approval');
+        $this->assertSame($admin->id, $request->fresh()->reviewed_by);
         $this->assertSame($auditCount, ModerationAction::query()->where('action', ModerationAction::MERCHANT_APPROVED)->count());
     }
 

@@ -24,10 +24,22 @@ class ReviewMerchantVerification
 
         return DB::transaction(function () use ($verificationRequest, $admin): VerificationRequest {
             $request = VerificationRequest::query()->lockForUpdate()->findOrFail($verificationRequest->getKey());
+            $seller = SellerProfile::query()->with('user')->lockForUpdate()->find($request->seller_profile_id);
 
             if ($request->status !== VerificationRequestStatus::Pending) {
                 throw ValidationException::withMessages([
                     'review' => 'Pengajuan ini sudah diambil atau tidak dapat mulai diperiksa.',
+                ]);
+            }
+
+            if ($seller === null || $request->active_seller_profile_id !== $seller->getKey()
+                || $seller->seller_type !== SellerType::Personal
+                || $seller->verification_status !== SellerVerificationStatus::Pending
+                || $seller->verified_by !== null || $seller->verified_at !== null
+                || $seller->user === null || $seller->user->trashed()
+                || $seller->user->status !== UserStatus::Active) {
+                throw ValidationException::withMessages([
+                    'review' => 'Pengajuan dan profil penjual tidak berada pada status yang konsisten.',
                 ]);
             }
 
@@ -71,7 +83,8 @@ class ReviewMerchantVerification
             $seller = SellerProfile::query()->with('user')->lockForUpdate()->find($request->seller_profile_id);
 
             if ($request->status === VerificationRequestStatus::Approved) {
-                if ($seller !== null
+                if ($request->reviewed_by === $admin->getKey()
+                    && $seller !== null
                     && $seller->seller_type === SellerType::Merchant
                     && $seller->verification_status === SellerVerificationStatus::Verified
                     && $seller->verified_by !== null

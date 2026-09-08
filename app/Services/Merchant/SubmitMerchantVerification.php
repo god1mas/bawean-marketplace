@@ -56,6 +56,14 @@ class SubmitMerchantVerification
                     ]);
                 }
 
+                if ($seller->seller_type !== SellerType::Personal
+                    || $seller->verification_status !== SellerVerificationStatus::Unverified
+                    || $seller->verified_by !== null || $seller->verified_at !== null) {
+                    throw ValidationException::withMessages([
+                        'business_name' => 'Status profil penjual tidak memenuhi syarat untuk pengajuan merchant baru.',
+                    ]);
+                }
+
                 $hasActiveRequest = $seller->verificationRequests()
                     ->whereIn('status', array_map(
                         fn (VerificationRequestStatus $status) => $status->value,

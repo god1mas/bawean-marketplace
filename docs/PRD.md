@@ -309,7 +309,7 @@ Dokumen identitas/bukti disimpan privat dan tidak muncul di profil publik.
 
 Admin memeriksa data, meminta perbaikan, menyetujui, atau menolak dengan alasan.
 
-Saat disetujui, akun memperoleh role merchant, profil toko, badge sesuai level verifikasi, dan akses katalog UMKM.
+Saat disetujui, seller profile menjadi merchant terverifikasi, badge sesuai level verifikasi tampil, dan akses katalog UMKM terbuka. Merchant bukan role autentikasi terpisah.
 
 ## 7.4 Melaporkan Konten
 
