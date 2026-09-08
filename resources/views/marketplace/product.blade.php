@@ -85,6 +85,34 @@
                 </x-ui.alert>
             @endif
 
+            @if ($product->status === ProductStatus::Active)
+                <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+                    <form method="POST" action="{{ route('marketplace.product.contact', $product) }}" class="flex-1"
+                        x-data="{ submitting: false }" x-on:submit="submitting = true">
+                        @csrf
+                        <x-ui.button type="submit" class="w-full" x-bind:disabled="submitting" x-bind:aria-disabled="submitting.toString()">
+                            <span x-show="! submitting">Hubungi via WhatsApp</span>
+                            <span x-cloak x-show="submitting">Membuka WhatsApp…</span>
+                        </x-ui.button>
+                    </form>
+
+                    @auth
+                        <form method="POST" action="{{ $isFavorite ? route('favorites.destroy', $product) : route('favorites.store', $product) }}">
+                            @csrf
+                            @if ($isFavorite)
+                                @method('DELETE')
+                            @endif
+                            <x-ui.button type="submit" variant="secondary" class="w-full" :aria-pressed="$isFavorite ? 'true' : 'false'">
+                                {{ $isFavorite ? 'Hapus dari favorit' : 'Simpan ke favorit' }}
+                            </x-ui.button>
+                        </form>
+                    @else
+                        <x-ui.action-link href="{{ route('login') }}" variant="secondary">Simpan ke favorit</x-ui.action-link>
+                    @endauth
+                </div>
+                <p class="mt-2 text-sm text-muted">Percakapan dan transaksi berlangsung di luar platform melalui WhatsApp.</p>
+            @endif
+
             <dl class="mt-6 grid gap-3 border-y border-border py-4 text-sm sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <div>
                     <dt class="text-muted">Kategori</dt>
@@ -135,5 +163,12 @@
                 <p class="mt-3 text-sm text-muted">{{ $seller->seller_type === SellerType::Merchant ? 'UMKM' : 'Penjual pribadi' }}</p>
             </x-ui.surface>
         </section>
+    </div>
+
+    <div class="mt-8 border-t border-border pt-6 text-sm text-muted">
+        Menemukan informasi yang berisiko atau tidak sesuai?
+        <a href="{{ route('reports.create', $product) }}" class="inline-flex min-h-11 items-center font-semibold text-danger hover:underline">
+            Laporkan produk
+        </a>
     </div>
 </x-layouts.app>

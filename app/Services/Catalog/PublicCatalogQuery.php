@@ -204,6 +204,17 @@ class PublicCatalogQuery
         return $query;
     }
 
+    public function findContactableProduct(int $id): Product
+    {
+        return $this->build()
+            ->addSelect(['status'])
+            ->with(['sellerProfile' => fn ($query) => $query->select([
+                'id', 'display_name', 'slug', 'whatsapp_number', 'seller_type',
+                'verification_status', 'district', 'village', 'rating_average', 'rating_count',
+            ])])
+            ->findOrFail($id);
+    }
+
     public function findSellerBySlug(string $slug): SellerProfile
     {
         return SellerProfile::query()

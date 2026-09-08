@@ -14,6 +14,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Domain seeders belong to later phases.
+        $this->call(CategorySeeder::class);
     }
 }

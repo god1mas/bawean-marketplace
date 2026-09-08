@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\PasswordRecoveryController;
+use App\Http\Controllers\ProductContactController;
 use App\Http\Controllers\PublicMarketplaceController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SellerProductController;
 use App\Http\Controllers\SellerProductLifecycleController;
 use App\Http\Controllers\SellerProfileController;
@@ -18,6 +22,12 @@ Route::get('/produk/{slug}', [PublicMarketplaceController::class, 'product'])
     ->where('slug', '[A-Za-z0-9-]+')->name('marketplace.product');
 Route::get('/penjual/{slug}', [PublicMarketplaceController::class, 'seller'])
     ->where('slug', '[A-Za-z0-9-]+')->name('marketplace.seller');
+Route::post('/produk/{product}/hubungi', ProductContactController::class)
+    ->whereNumber('product')->middleware('throttle:product-contact')->name('marketplace.product.contact');
+Route::get('/produk/{product}/laporkan', [ReportController::class, 'create'])
+    ->whereNumber('product')->name('reports.create');
+Route::post('/produk/{product}/laporkan', [ReportController::class, 'store'])
+    ->whereNumber('product')->middleware('throttle:report')->name('reports.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('/lupa-password', [PasswordRecoveryController::class, 'create'])->name('password.request');
@@ -34,6 +44,14 @@ Route::middleware('guest')->group(function () {
 Route::post('/keluar', [SessionController::class, 'destroy'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'auth.active'])->group(function () {
+    Route::get('/laporan-saya', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/favorit', [FavoriteController::class, 'index'])->name('favorites.index');
+    Route::post('/produk/{product}/favorit', [FavoriteController::class, 'store'])
+        ->whereNumber('product')->middleware('throttle:engagement')->name('favorites.store');
+    Route::delete('/produk/{product}/favorit', [FavoriteController::class, 'destroy'])
+        ->whereNumber('product')->middleware('throttle:engagement')->name('favorites.destroy');
+    Route::post('/penjual/{sellerProfile:slug}/ulasan', [ReviewController::class, 'store'])
+        ->middleware('throttle:review')->name('reviews.store');
     Route::get('/seller', [SellerProfileController::class, 'create'])->name('seller.profile.create');
     Route::post('/seller', [SellerProfileController::class, 'store'])->name('seller.profile.store');
     Route::get('/seller/produk', [SellerProductController::class, 'index'])->name('seller.products.index');

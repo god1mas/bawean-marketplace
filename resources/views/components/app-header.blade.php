@@ -33,6 +33,8 @@
 
         <div class="hidden items-center gap-2 md:flex">
             @auth
+                <x-ui.action-link href="{{ route('favorites.index') }}" variant="ghost">Favorit</x-ui.action-link>
+                <x-ui.action-link href="{{ route('reports.index') }}" variant="ghost">Laporan</x-ui.action-link>
                 <x-ui.action-link href="{{ route('seller.profile.create') }}" variant="ghost">Jual</x-ui.action-link>
                 <span class="hidden max-w-40 truncate px-2 text-sm text-muted xl:block" title="{{ auth()->user()->name }}">{{ auth()->user()->name }}</span>
                 <form method="POST" action="{{ route('logout') }}">
@@ -64,6 +66,8 @@
             <x-container class="py-3">
                 <div>
                     <p class="truncate px-3 pb-2 text-sm text-muted">{{ auth()->user()->name }}</p>
+                    <x-ui.action-link href="{{ route('favorites.index') }}" variant="ghost" class="w-full justify-start">Favorit</x-ui.action-link>
+                    <x-ui.action-link href="{{ route('reports.index') }}" variant="ghost" class="w-full justify-start">Laporan Saya</x-ui.action-link>
                     <x-ui.action-link href="{{ route('seller.profile.create') }}" variant="ghost" class="w-full justify-start">Jual</x-ui.action-link>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

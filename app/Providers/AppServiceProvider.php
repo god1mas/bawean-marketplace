@@ -71,5 +71,28 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(5)
             ->by($request->ip())
             ->response(fn (Request $request, array $headers) => response('Terlalu banyak percobaan pendaftaran. Coba lagi sebentar.', 429, $headers)));
+
+        $engagementThrottleResponse = fn (Request $request, array $headers) => response(
+            'Terlalu banyak permintaan. Coba lagi sebentar.', 429, $headers,
+        );
+
+        RateLimiter::for('product-contact', fn (Request $request) => Limit::perMinute(20)
+            ->by(hash('sha256', (string) $request->ip().'|'.$request->route('product')))
+            ->response($engagementThrottleResponse));
+        RateLimiter::for('engagement', fn (Request $request) => Limit::perMinute(30)
+            ->by((string) $request->user()?->getAuthIdentifier())
+            ->response($engagementThrottleResponse));
+        RateLimiter::for('review', fn (Request $request) => Limit::perMinute(5)
+            ->by((string) $request->user()?->getAuthIdentifier())
+            ->response($engagementThrottleResponse));
+        RateLimiter::for('report', function (Request $request) use ($engagementThrottleResponse): Limit {
+            $actor = $request->user()
+                ? 'user:'.$request->user()->getAuthIdentifier()
+                : 'guest:'.hash('sha256', (string) $request->ip());
+
+            return Limit::perHour($request->user() ? 20 : 5)
+                ->by($actor)
+                ->response($engagementThrottleResponse);
+        });
     }
 }

@@ -4,7 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Enums\CatalogSort;
 use App\Enums\ProductListingSpace;
+use App\Enums\ReviewModerationStatus;
+use App\Models\Favorite;
+use App\Models\Review;
 use App\Services\Catalog\PublicCatalogQuery;
+use App\Services\Engagement\ReviewEligibilityService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -58,17 +62,38 @@ class PublicMarketplaceController extends Controller
 
         return view('marketplace.product', [
             'product' => $product,
+            'isFavorite' => auth()->check() && Favorite::query()
+                ->where('user_id', auth()->id())
+                ->where('product_id', $product->getKey())
+                ->exists(),
             'metaDescription' => Str::limit(strip_tags($product->description), 155),
         ]);
     }
 
-    public function seller(string $slug, PublicCatalogQuery $catalog): View
+    public function seller(string $slug, PublicCatalogQuery $catalog, ReviewEligibilityService $eligibility): View
     {
         $seller = $catalog->findSellerBySlug($slug);
+        $user = auth()->user();
+        $hasReviewed = $user !== null && Review::query()
+            ->where('reviewer_user_id', $user->getKey())
+            ->where('seller_profile_id', $seller->getKey())
+            ->exists();
+        $reviewAvailableAt = $user !== null && ! $hasReviewed
+            ? $eligibility->availableAt($user, $seller)
+            : null;
 
         return view('marketplace.seller', [
             'seller' => $seller,
             'products' => $catalog->paginate(seller: $seller),
+            'reviews' => Review::query()
+                ->where('seller_profile_id', $seller->getKey())
+                ->where('moderation_status', ReviewModerationStatus::Visible)
+                ->with('reviewer:id,name')
+                ->latest()
+                ->paginate(10, ['*'], 'reviews'),
+            'canReview' => $reviewAvailableAt?->lessThanOrEqualTo(now()) ?? false,
+            'hasReviewed' => $hasReviewed,
+            'reviewAvailableAt' => $reviewAvailableAt,
             'metaDescription' => $seller->bio
                 ? Str::limit(strip_tags($seller->bio), 155)
                 : 'Lihat produk aktif dari '.$seller->display_name.' di Bawean Marketplace.',

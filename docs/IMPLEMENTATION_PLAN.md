@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Baseline date:** 5 September 2026  
-**Last synchronized:** 5 September 2026 — aligned with Decision Gate #1  
+**Last synchronized:** 8 September 2026 — Phase 6 delivery closure
 **Repository status:** Execution plan for development  
 **Primary references:** `AGENTS.md`, `PRD.md`, `DATABASE.md`, `DESIGN_SYSTEM.md`, `USER_FLOW.md`, `TECHNICAL_SPEC.md`, `DECISION_LOG.md`
 
@@ -142,6 +142,20 @@ CI/CD provider selection
 ```
 
 These remaining decisions do not block repository bootstrap or the first core vertical slices.
+
+---
+
+# 2B. Current Delivery Progress
+
+Phase 6 delivery is **DONE** for the approved contact, engagement, and reporting foundation scope:
+
+- public WhatsApp contact and contact-click tracking;
+- favorites;
+- seller-level review eligibility, reviews, and reputation aggregates;
+- guest high-risk and authenticated reporting, initial status history, and Laporan Saya;
+- canonical category master-data seeding required by the seller product form.
+
+Admin moderation and merchant-verification operations remain outside this closure and belong to the next delivery phase. Open production decisions in `DECISION_LOG.md` remain open.
 
 ---
 
