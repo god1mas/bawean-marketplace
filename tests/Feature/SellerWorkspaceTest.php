@@ -86,6 +86,7 @@ class SellerWorkspaceTest extends TestCase
             ->assertOk()
             ->assertSee('Draft milik saya')
             ->assertSee('Produk aktif saya')
+            ->assertSee('>Aktif</span>', false)
             ->assertSee('Berlaku sampai:')
             ->assertSee('Tandai stok habis')
             ->assertDontSee('Produk penjual lain');

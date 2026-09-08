@@ -8,10 +8,14 @@ use App\Enums\ReportStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RejectReportRequest;
 use App\Http\Requests\ResolveReportRequest;
+use App\Http\Requests\RestoreReportedProductRequest;
 use App\Http\Requests\StartReportReviewRequest;
+use App\Http\Requests\SuspendReportedProductRequest;
+use App\Models\ModerationAction;
 use App\Models\Report;
 use App\Models\ReportEvidence;
 use App\Services\TrustSafety\DownloadReportEvidence;
+use App\Services\TrustSafety\ReportProductModerationService;
 use App\Services\TrustSafety\ReportWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,7 +50,13 @@ class ReportController extends Controller
     public function show(Report $report): View
     {
         $report->load([
-            'product:id,title,slug,seller_profile_id',
+            'product:id,title,slug,seller_profile_id,status,moderation_status',
+            'product.moderationActions' => fn ($query) => $query
+                ->whereIn('action', [
+                    ModerationAction::REPORT_PRODUCT_SUSPENDED,
+                    ModerationAction::REPORT_PRODUCT_RESTORED,
+                ])
+                ->orderBy('id'),
             'sellerProfile:id,display_name,slug,user_id',
             'reporter:id,name',
             'assignedAdmin:id,name',
@@ -84,5 +94,27 @@ class ReportController extends Controller
         $workflow->reject($report, $request->user(), $request->validated('resolution'), $request->validated('admin_note'));
 
         return to_route('admin.reports.show', $report)->with('status', 'Laporan telah ditolak dan ditutup.');
+    }
+
+    public function suspendProduct(
+        SuspendReportedProductRequest $request,
+        Report $report,
+        ReportProductModerationService $moderation,
+    ): RedirectResponse {
+        $moderation->suspend($report, $request->user(), $request->validated('seller_message'));
+
+        return to_route('admin.reports.show', $report)
+            ->with('status', 'Produk sementara ditangguhkan. Keputusan laporan tetap dicatat terpisah.');
+    }
+
+    public function restoreProduct(
+        RestoreReportedProductRequest $request,
+        Report $report,
+        ReportProductModerationService $moderation,
+    ): RedirectResponse {
+        $moderation->restore($report, $request->user(), $request->validated('restoration_note'));
+
+        return to_route('admin.reports.show', $report)
+            ->with('status', 'Penangguhan dari laporan ini telah dipulihkan jika tidak ada penghalang lain.');
     }
 }

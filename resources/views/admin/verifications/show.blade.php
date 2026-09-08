@@ -11,6 +11,7 @@
 
 <x-layouts.app title="Pengajuan {{ $verificationRequest->request_number }}" robots="noindex, nofollow">
     <div class="mx-auto w-full max-w-4xl">
+        <x-admin-navigation class="mb-6" />
         <x-ui.action-link href="{{ route('admin.verifications.index') }}" variant="ghost">Kembali ke antrean</x-ui.action-link>
 
         <div class="mt-5 flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">

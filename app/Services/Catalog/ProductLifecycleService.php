@@ -82,7 +82,11 @@ class ProductLifecycleService
     {
         $actions = ['edit'];
 
-        if ($product->status === ProductStatus::Draft && $product->moderation_status === ProductModerationStatus::None) {
+        if ($product->moderation_status !== ProductModerationStatus::None) {
+            return $actions;
+        }
+
+        if ($product->status === ProductStatus::Draft) {
             $actions[] = 'publish';
         }
         if ($product->status === ProductStatus::Active) {
@@ -92,9 +96,8 @@ class ProductLifecycleService
             }
         }
         if ($product->status === ProductStatus::OutOfStock) {
-            if ($product->moderation_status === ProductModerationStatus::None
-                && ($product->listing_space !== ProductListingSpace::Pasar
-                    || ($product->expires_at !== null && $product->expires_at->isFuture()))) {
+            if ($product->listing_space !== ProductListingSpace::Pasar
+                || ($product->expires_at !== null && $product->expires_at->isFuture())) {
                 $actions[] = 'reactivate';
             }
             $actions = [...$actions, 'sold', 'archive'];

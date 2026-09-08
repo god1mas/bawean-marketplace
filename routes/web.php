@@ -118,4 +118,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.active', 'can:
         ->whereNumber('report')->name('reports.resolve');
     Route::patch('/laporan/{report}/tolak', [AdminReportController::class, 'reject'])
         ->whereNumber('report')->name('reports.reject');
+    Route::patch('/laporan/{report}/tangguhkan-produk', [AdminReportController::class, 'suspendProduct'])
+        ->whereNumber('report')->name('reports.suspend-product');
+    Route::patch('/laporan/{report}/pulihkan-produk', [AdminReportController::class, 'restoreProduct'])
+        ->whereNumber('report')->name('reports.restore-product');
 });

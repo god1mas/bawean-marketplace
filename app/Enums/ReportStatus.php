@@ -34,7 +34,7 @@ enum ReportStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Menunggu peninjauan',
+            self::Pending => 'Menunggu ditinjau',
             self::Reviewing => 'Sedang ditinjau',
             self::Resolved => 'Selesai ditinjau',
             self::Rejected => 'Laporan ditutup',

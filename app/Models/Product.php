@@ -82,6 +82,30 @@ class Product extends Model
         return $this->hasMany(ModerationAction::class);
     }
 
+    public function activeReportSuspensionAction(?int $reportId = null): ?ModerationAction
+    {
+        $actions = $this->relationLoaded('moderationActions')
+            ? $this->moderationActions
+            : $this->moderationActions()
+                ->whereIn('action', [
+                    ModerationAction::REPORT_PRODUCT_SUSPENDED,
+                    ModerationAction::REPORT_PRODUCT_RESTORED,
+                ])
+                ->get();
+
+        $restorations = $actions
+            ->where('action', ModerationAction::REPORT_PRODUCT_RESTORED)
+            ->groupBy('report_id');
+
+        return $actions
+            ->where('action', ModerationAction::REPORT_PRODUCT_SUSPENDED)
+            ->when($reportId !== null, fn ($items) => $items->where('report_id', $reportId))
+            ->sortByDesc('id')
+            ->first(fn (ModerationAction $suspension): bool => ! $restorations
+                ->get($suspension->report_id, collect())
+                ->contains(fn (ModerationAction $restoration): bool => $restoration->id > $suspension->id));
+    }
+
     protected function casts(): array
     {
         return [

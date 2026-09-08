@@ -1,11 +1,7 @@
 @php
-    use App\Enums\ProductStatus;
     use App\Enums\SellerType;
     use App\Enums\SellerVerificationStatus;
 
-    $total = (int) $counts->sum();
-    $drafts = (int) ($counts[ProductStatus::Draft->value] ?? 0);
-    $active = (int) ($counts[ProductStatus::Active->value] ?? 0);
     $isVerifiedMerchant = $profile->seller_type === SellerType::Merchant
         && $profile->verification_status === SellerVerificationStatus::Verified;
 @endphp
@@ -26,18 +22,22 @@
         <x-ui.action-link variant="primary" href="{{ route('seller.products.create') }}">Tambah produk</x-ui.action-link>
     </div>
 
-    <dl class="mt-8 grid gap-3 sm:grid-cols-3">
+    <dl class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div class="rounded-md border border-border bg-white p-4">
             <dt class="text-sm text-muted">Semua produk</dt>
-            <dd class="mt-1 text-2xl font-bold text-ink">{{ $total }}</dd>
+            <dd class="mt-1 text-2xl font-bold text-ink">{{ $counts['total'] }}</dd>
         </div>
         <div class="rounded-md border border-border bg-white p-4">
             <dt class="text-sm text-muted">Draft</dt>
-            <dd class="mt-1 text-2xl font-bold text-ink">{{ $drafts }}</dd>
+            <dd class="mt-1 text-2xl font-bold text-ink">{{ $counts['draft'] }}</dd>
         </div>
         <div class="rounded-md border border-border bg-white p-4">
             <dt class="text-sm text-muted">Aktif</dt>
-            <dd class="mt-1 text-2xl font-bold text-ink">{{ $active }}</dd>
+            <dd class="mt-1 text-2xl font-bold text-ink">{{ $counts['active'] }}</dd>
+        </div>
+        <div class="rounded-md border border-border bg-white p-4">
+            <dt class="text-sm text-muted">Ditangguhkan</dt>
+            <dd class="mt-1 text-2xl font-bold text-ink">{{ $counts['suspended'] }}</dd>
         </div>
     </dl>
 

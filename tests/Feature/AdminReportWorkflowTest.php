@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProductModerationStatus;
 use App\Enums\ReportPriority;
 use App\Enums\ReportReason;
 use App\Enums\ReportStatus;
@@ -62,6 +63,7 @@ class AdminReportWorkflowTest extends TestCase
         $this->assertDatabaseHas('moderation_actions', ['report_id' => $report->id, 'action' => ModerationAction::REPORT_RESOLVED]);
         $this->assertDatabaseCount('report_status_histories', 3);
         $this->assertDatabaseCount('moderation_actions', 2);
+        $this->assertSame(ProductModerationStatus::None, $report->product()->firstOrFail()->moderation_status);
 
         $this->actingAs($reporter)->get(route('reports.index'))->assertOk()
             ->assertSee('Laporan didukung dan telah ditangani oleh pengelola.')
@@ -105,6 +107,39 @@ class AdminReportWorkflowTest extends TestCase
             'path' => 'forged/private/path',
         ]))->assertSessionHasErrors(['confirmation', 'status', 'assigned_admin_id', 'resolved_at', 'reporter_ip_hash', 'path']);
         $this->assertSame(ReportStatus::Reviewing, $report->fresh()->status);
+    }
+
+    public function test_reporter_status_labels_follow_canonical_status_and_ignore_admin_note(): void
+    {
+        $reporter = User::factory()->create();
+        $pending = $this->report($reporter);
+        $reviewing = $this->report($reporter);
+        $noteOnly = $this->report($reporter);
+        $resolved = $this->report($reporter);
+        $rejected = $this->report($reporter);
+
+        foreach ([$reviewing, $noteOnly, $resolved, $rejected] as $report) {
+            $admin = $this->admin();
+            $this->actingAs($admin)->patch(route('admin.reports.claim', $report));
+
+            if ($report->is($resolved)) {
+                $this->patch(route('admin.reports.resolve', $report), $this->decisionPayload());
+            } elseif ($report->is($rejected)) {
+                $this->patch(route('admin.reports.reject', $report), $this->decisionPayload());
+            }
+        }
+
+        $noteOnly->forceFill(['admin_note' => 'Catatan internal belum menyelesaikan laporan.'])->save();
+        $response = $this->actingAs($reporter)->get(route('reports.index'));
+
+        $response->assertOk()
+            ->assertSee('Menunggu ditinjau')
+            ->assertSee('Selesai ditinjau')
+            ->assertSee('Laporan ditutup');
+        $this->assertSame(2, substr_count($response->getContent(), 'Sedang ditinjau'));
+        $this->assertSame(ReportStatus::Pending, $pending->fresh()->status);
+        $this->assertSame(ReportStatus::Reviewing, $noteOnly->fresh()->status);
+        $this->assertNull($noteOnly->fresh()->resolved_at);
     }
 
     private function report(?User $reporter = null): Report

@@ -10,6 +10,7 @@ use App\Enums\SellerVerificationStatus;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Category;
+use App\Models\ModerationAction;
 use App\Models\Product;
 use App\Models\SellerProfile;
 use App\Services\Catalog\CreateProductService;
@@ -40,6 +41,12 @@ class SellerProductController extends Controller
             ->with([
                 'category:id,name',
                 'primaryImage:id,product_id,disk,path,alt_text,is_primary',
+                'moderationActions' => fn ($query) => $query
+                    ->whereIn('action', [
+                        ModerationAction::REPORT_PRODUCT_SUSPENDED,
+                        ModerationAction::REPORT_PRODUCT_RESTORED,
+                    ])
+                    ->orderBy('id'),
             ])
             ->when($search, fn ($query) => $query->where(
                 fn ($query) => $query->where('title', 'like', '%'.$this->escapeLike($search).'%')

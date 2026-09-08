@@ -1,5 +1,6 @@
 <x-layouts.app title="Antrean verifikasi merchant" robots="noindex, nofollow">
     <div class="mx-auto w-full max-w-5xl">
+        <x-admin-navigation class="mb-6" />
         <x-ui.section-heading description="Periksa pengajuan merchant berdasarkan status dan waktu pengiriman.">
             Antrean verifikasi merchant
         </x-ui.section-heading>

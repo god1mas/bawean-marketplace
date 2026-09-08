@@ -1,5 +1,6 @@
 <x-layouts.app title="Antrean laporan" robots="noindex, nofollow">
     <div class="mx-auto w-full max-w-5xl">
+        <x-admin-navigation class="mb-6" />
         <x-ui.section-heading description="Prioritaskan laporan berdasarkan urgensi, status, dan usia laporan.">Antrean laporan</x-ui.section-heading>
 
         <form method="GET" action="{{ route('admin.reports.index') }}" class="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">

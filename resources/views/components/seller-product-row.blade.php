@@ -29,6 +29,7 @@
     $image = $product->primaryImage;
     $imageUrl = $image ? Storage::disk($image->disk)->url($image->path) : null;
     $actions = $product->getAttribute('seller_actions') ?? ['edit'];
+    $reportSuspension = $product->activeReportSuspensionAction();
 @endphp
 
 <article {{ $attributes->class('grid min-w-0 gap-4 border-b border-border py-5 sm:grid-cols-[9rem_minmax(0,1fr)]') }}>
@@ -41,11 +42,12 @@
                 <p class="mt-1 font-semibold text-primary-800">Rp{{ number_format($product->price, 0, ',', '.') }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <x-ui.badge :variant="$statusVariant">{{ $statusLabel }}</x-ui.badge>
                 @if ($moderationLabel)
                     <x-ui.badge :variant="$product->moderation_status === ProductModerationStatus::RevisionRequired ? 'warning' : 'danger'">
                         {{ $moderationLabel }}
                     </x-ui.badge>
+                @else
+                    <x-ui.badge :variant="$statusVariant">{{ $statusLabel }}</x-ui.badge>
                 @endif
             </div>
         </div>
@@ -65,8 +67,16 @@
             @endif
         </dl>
 
+        @if ($product->moderation_status === ProductModerationStatus::Suspended && $reportSuspension)
+            <x-ui.alert variant="warning" class="mt-4">
+                <p class="font-semibold">Produk sementara tidak tersedia karena peninjauan laporan.</p>
+                <p class="mt-1 break-words">{{ $reportSuspension->note }}</p>
+                <p class="mt-1 text-sm">Anda tetap dapat memperbaiki informasi produk. Penerbitan, pengaktifan kembali, dan perpanjangan belum tersedia selama penangguhan.</p>
+            </x-ui.alert>
+        @endif
+
         <div class="mt-4 flex flex-wrap gap-2">
-            @if (in_array($product->status, [ProductStatus::Active, ProductStatus::OutOfStock, ProductStatus::Sold], true))
+            @if ($product->moderation_status === ProductModerationStatus::None && in_array($product->status, [ProductStatus::Active, ProductStatus::OutOfStock, ProductStatus::Sold], true))
                 <x-ui.action-link variant="ghost" href="{{ route('marketplace.product', $product->slug) }}">Lihat publik</x-ui.action-link>
             @endif
             @if (in_array('edit', $actions, true))

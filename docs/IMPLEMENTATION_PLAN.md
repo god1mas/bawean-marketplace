@@ -1401,15 +1401,17 @@ Only the assigned reviewer may resolve or reject a reviewing report. Require an 
 
 ## 12.5 Report-linked temporary product suspension and restoration
 
-**Status:** `READY`
+**Status:** `COMPLETE` — implemented and validated on 9 September 2026.
 
 Support only no target action, temporary product suspension, and restoration of an eligible product. Keep report resolution and target moderation as separate domain actions, even when committed in one transaction. Do not add permanent product rejection, punitive archive, account ban, seller suspension, or policy-specific enforcement. Those remain outside Phase 8.
+
+Report-linked suspension reuses `products.moderation_status=suspended` and append-only `moderation_actions`. Each report may create one suspension/restoration pair; restoration clears the canonical moderation state only after no other active report-linked suspension remains, and never changes the commercial lifecycle state.
 
 ---
 
 ## 12.6 Reporter and seller-facing status/moderation presentation
 
-**Status:** `READY`
+**Status:** `COMPLETE` — implemented and validated on 9 September 2026.
 
 Authenticated reporters continue to use `Laporan Saya`; guests receive only the submission confirmation and report number. A seller affected by report-linked product suspension receives a concise actionable reason stored/presented separately from internal notes and all reporter data. Reporter identity/contact must never be exposed to the reported seller.
 
@@ -1417,7 +1419,7 @@ Authenticated reporters continue to use `Laporan Saya`; guests receive only the 
 
 ## 12.7 Minimal admin navigation integration
 
-**Status:** `READY`
+**Status:** `COMPLETE` — implemented and validated on 9 September 2026.
 
 Add a restrained reports entry beside the existing merchant-verification admin entry. Do not create the general `/admin` dashboard in Phase 8.
 

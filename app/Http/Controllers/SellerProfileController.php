@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProductModerationStatus;
+use App\Enums\ProductStatus;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
 use App\Http\Requests\ActivateSellerRequest;
+use App\Models\ModerationAction;
 use App\Models\Product;
 use App\Models\SellerProfile;
 use App\Services\Catalog\ProductLifecycleService;
@@ -21,14 +24,31 @@ class SellerProfileController extends Controller
         $profile = SellerProfile::withTrashed()->where('user_id', $request->user()->id)->first();
 
         if ($profile !== null && ! $profile->trashed()) {
-            $counts = $profile->products()
-                ->selectRaw('status, count(*) as aggregate')
-                ->groupBy('status')
-                ->pluck('aggregate', 'status');
+            $groupedCounts = $profile->products()
+                ->selectRaw('status, moderation_status, count(*) as aggregate')
+                ->groupBy('status', 'moderation_status')
+                ->get();
+            $counts = [
+                'total' => (int) $groupedCounts->sum('aggregate'),
+                'draft' => (int) $groupedCounts->where('status', ProductStatus::Draft)->sum('aggregate'),
+                'active' => (int) $groupedCounts
+                    ->where('status', ProductStatus::Active)
+                    ->where('moderation_status', ProductModerationStatus::None)
+                    ->sum('aggregate'),
+                'suspended' => (int) $groupedCounts
+                    ->where('moderation_status', ProductModerationStatus::Suspended)
+                    ->sum('aggregate'),
+            ];
             $recentProducts = $profile->products()
                 ->with([
                     'category:id,name',
                     'primaryImage:id,product_id,disk,path,alt_text,is_primary',
+                    'moderationActions' => fn ($query) => $query
+                        ->whereIn('action', [
+                            ModerationAction::REPORT_PRODUCT_SUSPENDED,
+                            ModerationAction::REPORT_PRODUCT_RESTORED,
+                        ])
+                        ->orderBy('id'),
                 ])
                 ->latest()
                 ->limit(5)
