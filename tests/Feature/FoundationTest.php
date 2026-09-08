@@ -34,11 +34,11 @@ class FoundationTest extends TestCase
         $this->assertSame('+07:00', $server->timezone);
         $this->assertSame('Asia/Jakarta', date_default_timezone_get());
 
-        foreach (['users', 'password_reset_tokens', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'seller_profiles', 'categories', 'products', 'product_images', 'favorites', 'reviews', 'contact_clicks', 'reports', 'report_status_histories'] as $table) {
+        foreach (['users', 'password_reset_tokens', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'seller_profiles', 'categories', 'products', 'product_images', 'favorites', 'reviews', 'contact_clicks', 'reports', 'report_status_histories', 'verification_requests', 'verification_evidences', 'moderation_actions'] as $table) {
             $this->assertTrue(Schema::hasTable($table));
         }
 
-        $this->assertDatabaseCount('migrations', 13);
+        $this->assertDatabaseCount('migrations', 16);
         $this->assertDatabaseHas('migrations', [
             'migration' => '0001_01_01_000000_create_users_table',
         ]);

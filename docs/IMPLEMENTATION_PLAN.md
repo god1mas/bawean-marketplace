@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Baseline date:** 5 September 2026  
-**Last synchronized:** 8 September 2026 — Phase 6 delivery closure
+**Last synchronized:** 8 September 2026 — Phase 7 delivery closure
 **Repository status:** Execution plan for development  
 **Primary references:** `AGENTS.md`, `PRD.md`, `DATABASE.md`, `DESIGN_SYSTEM.md`, `USER_FLOW.md`, `TECHNICAL_SPEC.md`, `DECISION_LOG.md`
 
@@ -131,7 +131,6 @@ Phase 10 review/rating model
 Still blocked only where a genuinely open decision remains:
 
 ```text
-merchant verification document minimum
 prohibited/restricted goods policy
 official operator / verification SLA
 production hosting/domain/storage provider
@@ -146,7 +145,17 @@ These remaining decisions do not block repository bootstrap or the first core ve
 
 # 2B. Current Delivery Progress
 
-Phase 6 delivery is **DONE** for the approved contact, engagement, and reporting foundation scope:
+Phase 7 delivery is **DONE** for the approved merchant-verification scope. Phase 6 remains closed.
+
+Phase 7 includes:
+
+- merchant application with private supporting evidence;
+- seller correction and resubmission after a revision request;
+- authorized admin queue, evidence access, review claim, approval, revision, and rejection;
+- canonical request/seller state synchronization, append-oriented audit records, and concurrency protection;
+- verified-merchant integration with UMKM product creation and publishing.
+
+Phase 6 includes:
 
 - public WhatsApp contact and contact-click tracking;
 - favorites;
@@ -154,7 +163,7 @@ Phase 6 delivery is **DONE** for the approved contact, engagement, and reporting
 - guest high-risk and authenticated reporting, initial status history, and Laporan Saya;
 - canonical category master-data seeding required by the seller product form.
 
-Admin moderation and merchant-verification operations remain outside this closure and belong to the next delivery phase. Open production decisions in `DECISION_LOG.md` remain open.
+General report/product moderation remains outside this closure and belongs to Phase 8. Open production decisions in `DECISION_LOG.md` remain open, including admin MFA, production hosting/domain/storage, operator/SLA, final legal and prohibited-goods policies, production OTP provider, CI/CD, and monitoring/analytics.
 
 ---
 
@@ -1211,6 +1220,8 @@ Must pass:
 # 11. Phase 7 — Merchant Verification
 
 **Goal:** personal seller can apply and admin can manually verify.
+
+**Status:** `DONE` — closed after Phase 7.10 full regression, migration lifecycle, formatting, build, route, security, and integration audits.
 
 ## 11.1 `verification_requests`
 
