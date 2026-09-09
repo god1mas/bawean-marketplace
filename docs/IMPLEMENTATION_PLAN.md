@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Baseline date:** 5 September 2026  
-**Last synchronized:** 8 September 2026 — Phase 8 decisions locked; implementation not started
+**Last synchronized:** 9 September 2026 — Phase 8 implementation validated and closed
 **Repository status:** Execution plan for development  
 **Primary references:** `AGENTS.md`, `PRD.md`, `DATABASE.md`, `DESIGN_SYSTEM.md`, `USER_FLOW.md`, `TECHNICAL_SPEC.md`, `DECISION_LOG.md`
 
@@ -145,7 +145,7 @@ These remaining decisions do not block repository bootstrap or the first core ve
 
 # 2B. Current Delivery Progress
 
-Phase 7 delivery is **DONE** for the approved merchant-verification scope. Phase 6 remains closed.
+Phase 8 delivery is **DONE** for the approved reporting and report-linked temporary product moderation scope. Phases 6 and 7 remain closed.
 
 Phase 7 includes:
 
@@ -163,7 +163,7 @@ Phase 6 includes:
 - guest high-risk and authenticated reporting, initial status history, and Laporan Saya;
 - canonical category master-data seeding required by the seller product form.
 
-Phase 8 owns report administration and the narrowly defined report-linked temporary product suspension/restoration workflow. General independent product moderation and the operational `/admin` dashboard remain Phase 9. Open production decisions in `DECISION_LOG.md` remain open, including admin MFA, production hosting/domain/storage, operator/SLA, final legal and prohibited-goods policies, production OTP provider, CI/CD, and monitoring/analytics.
+Phase 8 delivered report administration and the narrowly defined report-linked temporary product suspension/restoration workflow. General independent product moderation and the operational `/admin` dashboard remain Phase 9. Open production decisions in `DECISION_LOG.md` remain open, including admin MFA, production hosting/domain/storage, operator/SLA, final legal and prohibited-goods policies, production OTP provider, CI/CD, and monitoring/analytics.
 
 ---
 
@@ -1345,7 +1345,7 @@ close Phase 7 or introduce Phase 7.10 work.
 
 **Goal:** risk can be reported, prioritized, and audited.
 
-**Status:** `READY` — decisions locked by DEC-029 through DEC-038; Phase 8.1 not started.
+**Status:** `DONE` — closed on 9 September 2026 after security, privacy, concurrency, migration, full regression, formatting, build, route, responsive-structure, accessibility, and documentation audits.
 
 Locked boundaries:
 
@@ -1427,7 +1427,7 @@ Add a restrained reports entry beside the existing merchant-verification admin e
 
 ## 12.8 Security, privacy, and concurrency audit
 
-**Status:** `READY`
+**Status:** `COMPLETE` — audited and hardened on 9 September 2026. Moderation actions are append-only at the model boundary, and restore writes final before/after metadata once.
 
 Verify admin authorization, object access, payload boundaries, private evidence, CSRF, IDOR, replay/idempotency, conflicting decisions, and atomic report/target updates. Do not persist IP fingerprints or replace the current CAPTCHA/rate-limit foundation with a production provider merely for this phase.
 
@@ -1435,7 +1435,7 @@ Verify admin authorization, object access, payload boundaries, private evidence,
 
 ## 12.9 Responsive, accessibility, and manual QA
 
-**Status:** `READY`
+**Status:** `COMPLETE` — structural responsive and accessibility audit completed on 9 September 2026; manual multi-browser verification remains a release-readiness activity.
 
 Audit report/admin flows at 360, 768, and 1280 px, including keyboard operation, focus, labels/errors, touch targets, long evidence names/reasons, queue filters, confirmation, empty/error states, and private-data isolation. Queues may show age and urgent priority but no SLA promise or breach alert.
 
@@ -1443,7 +1443,7 @@ Audit report/admin flows at 360, 768, and 1280 px, including keyboard operation,
 
 ## 12.10 Full regression and Phase 8 closure
 
-**Status:** `READY`
+**Status:** `COMPLETE` — test-database migration lifecycle, 313-test full regression, Pint, Vite, route/security audit, and documentation synchronization passed on 9 September 2026.
 
 Run migration lifecycle on the test database, full application regression, Pint, Vite build, route/security audit, documentation synchronization, and final Git scope check. Do not mark Phase 8 complete until all applicable gates pass.
 

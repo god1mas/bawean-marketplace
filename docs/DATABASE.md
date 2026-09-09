@@ -348,7 +348,7 @@ Batas makna rating Rating menunjukkan reputasi komunitas, bukan bukti transaksi 
 
 ## 7.3 reports
 
-Laporan terhadap produk atau penjual. Laporan tamu diperbolehkan agar barang ilegal mudah dilaporkan, dengan CAPTCHA, rate limit, dan hash sesi/IP.
+Laporan terhadap produk atau penjual. Laporan tamu diperbolehkan agar barang ilegal mudah dilaporkan, dengan CAPTCHA dan rate limit. Phase 8 tidak menyimpan fingerprint IP; `reporter_ip_hash` tetap nullable dan tidak diisi.
 
 | Kolom | Tipe MySQL | Aturan | Kegunaan |
 | --- | --- | --- | --- |
@@ -356,7 +356,7 @@ Laporan terhadap produk atau penjual. Laporan tamu diperbolehkan agar barang ile
 | report_number | varchar(24) | unique | Nomor publik, contoh LB-2026-000018. |
 | reporter_user_id | bigint unsigned | FK, nullable | Nullable agar barang ilegal tetap mudah dilaporkan. |
 | reporter_contact | varchar(150) | nullable | Kontak opsional untuk tindak lanjut laporan tamu. |
-| reporter_ip_hash | char(64) | nullable | Hash terbatas untuk rate limit, bukan menyimpan IP mentah. |
+| reporter_ip_hash | char(64) | nullable | Disediakan untuk kompatibilitas schema; tetap null pada Phase 8 karena fingerprint IP belum diaktifkan. |
 | product_id | bigint unsigned | FK, nullable | Target produk. |
 | seller_profile_id | bigint unsigned | FK, nullable | Target penjual. |
 | reason | varchar(30) | wajib | illegal_item, fraud, false_info, inappropriate, other. |
@@ -369,6 +369,8 @@ Laporan terhadap produk atau penjual. Laporan tamu diperbolehkan agar barang ile
 | resolved_at | timestamp | nullable | Waktu penyelesaian. |
 | timestamps | timestamp | wajib | Jejak waktu standar. |
 | target check | constraint | wajib | Tepat satu dari product_id atau seller_profile_id harus terisi. |
+
+Status UI canonical: `pending` = **Menunggu ditinjau** (danger/merah), `reviewing` = **Sedang ditinjau** (warning/kuning), `resolved` = **Selesai ditinjau** (success/hijau), dan `rejected` = **Ditolak** (neutral/abu-abu). Tidak ada status `closed`.
 
 ## 7.4 report_status_histories
 
@@ -479,6 +481,8 @@ Audit tindakan admin terhadap merchant, listing, rating, dan laporan.
 | note | varchar(600) | wajib | Alasan tindakan admin. |
 | metadata | json | nullable | Snapshot status lama/baru atau konteks tambahan. |
 | created_at | timestamp | wajib | Log append-only. |
+
+`moderation_actions` bersifat append-only pada application layer: record yang sudah dibuat tidak dapat diubah atau dihapus. State akhir ditentukan sebelum record audit ditulis sehingga metadata before/after disimpan sekali.
 
 # 8. Lifecycle dan Aturan Bisnis
 

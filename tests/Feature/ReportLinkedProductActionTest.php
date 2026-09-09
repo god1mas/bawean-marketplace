@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\TrustSafety\CreateReportService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Str;
+use LogicException;
 use Tests\Support\CreatesCatalogRecords;
 use Tests\TestCase;
 
@@ -177,12 +178,51 @@ class ReportLinkedProductActionTest extends TestCase
         $this->patch(route('admin.reports.restore-product', $firstReport), $this->restorationPayload())->assertRedirect();
         $this->assertSame(ProductModerationStatus::Suspended, $product->fresh()->moderation_status);
         $this->assertDatabaseCount('moderation_actions', 5);
+        $this->assertSame(
+            ProductModerationStatus::Suspended->value,
+            $this->restorationAction($firstReport)->metadata['moderation_status']['to'],
+        );
 
         $this->actingAs($secondAdmin)->patch(route('admin.reports.restore-product', $secondReport), $this->restorationPayload())->assertRedirect();
         $this->patch(route('admin.reports.restore-product', $secondReport), $this->restorationPayload())->assertRedirect();
         $this->assertSame(ProductModerationStatus::None, $product->fresh()->moderation_status);
         $this->assertDatabaseCount('moderation_actions', 6);
+        $this->assertSame(
+            ProductModerationStatus::None->value,
+            $this->restorationAction($secondReport)->metadata['moderation_status']['to'],
+        );
         $this->get(route('marketplace.product', $product->slug))->assertOk();
+    }
+
+    public function test_moderation_audit_records_are_append_only(): void
+    {
+        $product = $this->activeProduct();
+        $report = $this->report($product);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->patch(route('admin.reports.claim', $report));
+        $this->patch(route('admin.reports.suspend-product', $report), $this->suspensionPayload());
+        $action = ModerationAction::query()
+            ->where('report_id', $report->id)
+            ->where('action', ModerationAction::REPORT_PRODUCT_SUSPENDED)
+            ->sole();
+
+        try {
+            $action->forceFill(['note' => 'Audit yang diubah'])->save();
+            $this->fail('Moderation action update should have been rejected.');
+        } catch (LogicException) {
+            $this->assertSame(
+                $this->suspensionPayload()['seller_message'],
+                $action->fresh()->note,
+            );
+        }
+
+        try {
+            $action->fresh()->delete();
+            $this->fail('Moderation action deletion should have been rejected.');
+        } catch (LogicException) {
+            $this->assertDatabaseHas('moderation_actions', ['id' => $action->id]);
+        }
     }
 
     public function test_restore_never_changes_ineligible_commercial_lifecycle(): void
@@ -267,5 +307,13 @@ class ReportLinkedProductActionTest extends TestCase
             'confirmation' => '1',
             'restoration_note' => 'Produk memenuhi syarat untuk dipulihkan dari penangguhan laporan.',
         ];
+    }
+
+    private function restorationAction(Report $report): ModerationAction
+    {
+        return ModerationAction::query()
+            ->where('report_id', $report->id)
+            ->where('action', ModerationAction::REPORT_PRODUCT_RESTORED)
+            ->sole();
     }
 }

@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Baseline date:** 5 September 2026  
-**Last updated:** 8 September 2026 — Phase 8 reporting and moderation decisions approved
+**Last updated:** 9 September 2026 — Phase 8 implementation audited and closed
 **Repository status:** Active decision register  
 **Applies to:** Product, UX, Database, Architecture, Security, Operations, and Release
 
@@ -892,6 +892,8 @@ Phase 8 does not activate persisted IP fingerprinting merely because
 existing guest CAPTCHA/rate-limit foundation is not replaced with a production
 provider during Phase 8 unless a concrete security defect requires it;
 production anti-abuse hardening belongs to release readiness.
+
+**Implementation closure (9 September 2026):** DEC-029 through DEC-038 were validated against the completed Phase 8 flow. Report states remain `pending`, `reviewing`, `resolved`, and `rejected` with no `closed` state. Evidence supports zero to three private files. Report-linked suspend/restore audit records are append-only, and seller dashboard active counts exclude moderated products. General moderation remains Phase 9.
 
 ---
 

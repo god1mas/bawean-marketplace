@@ -838,13 +838,13 @@ PRD describes eligibility tied to prior WhatsApp-contact timing and product cont
 
 ## 20. Reporting Flow
 
-### Source conflict requiring explicit handling
+### Locked clarification
 
 PRD/Style Guide state that reporting requires login, while the newer Database Design explicitly allows **guest reports** to make illegal-item reporting easier, with CAPTCHA, rate limiting, and nullable `reporter_user_id`.
 
-Per `AGENTS.md`, the explicit later database product decision may override the older requirement where treated as a locked clarification.
+DEC-035, DEC-036, and CONFLICT-001 lock the newer database direction: authenticated users may report supported targets, while guests may use the restricted high-risk product-report path.
 
-### Canonical implementation direction pending Decision Log confirmation
+### Canonical implementation direction
 
 ```text
 Product/seller detail
@@ -853,11 +853,10 @@ Tap "Laporkan"
   ↓
 Authenticated?
   ├── YES → reporter_user_id from session
-  └── NO  → guest report path if locked decision retained
+  └── NO  → guest high-risk report path
               CAPTCHA
               rate limit
               optional follow-up contact
-              hashed session/IP signal
   ↓
 Select structured reason
   ↓
@@ -895,7 +894,7 @@ human review required
 - reported seller must not see reporter identity;
 - evidence is private;
 - admin internal notes are not exposed publicly;
-- raw IP is not persisted merely for report rate limiting if hash-based control is used.
+- raw IP and IP fingerprint are not persisted by the Phase 8 report flow.
 
 ---
 
@@ -914,6 +913,8 @@ pending
 
 User-facing status must not expose internal admin notes.
 
+Canonical presentation is: `pending` = **Menunggu ditinjau** (danger/merah), `reviewing` = **Sedang ditinjau** (warning/kuning), `resolved` = **Selesai ditinjau** (success/hijau), dan `rejected` = **Ditolak** (neutral/abu-abu). Tidak ada status laporan `closed`.
+
 Every report transition creates history.
 
 ---
@@ -926,9 +927,9 @@ Admin opens report queue
 Sort/filter by:
 priority
 age
-category
-related target count
-SLA proximity
+status
+reason
+target type
   ↓
 Open case
   ↓
@@ -936,16 +937,12 @@ Review:
 evidence
 seller
 listing
-previous actions
-related reports
+status history
   ↓
-Choose action
-  ├── no action
-  ├── request revision
-  ├── hide/suspend listing
-  ├── restrict/suspend account
-  ├── restore
-  └── escalate
+Choose Phase 8 action
+  ├── no target action
+  ├── temporarily suspend the report's product
+  └── restore an eligible report-linked product suspension
   ↓
 Reason required
   ↓
@@ -960,6 +957,8 @@ Notify relevant user
 ### Safety rule
 
 A report count alone must not automatically ban a seller.
+
+General product moderation, permanent rejection/punitive archive, seller or account suspension, account bans, policy-specific enforcement, and the general `/admin` dashboard remain Phase 9 scope.
 
 ---
 

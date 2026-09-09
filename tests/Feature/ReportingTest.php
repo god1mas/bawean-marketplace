@@ -189,7 +189,7 @@ class ReportingTest extends TestCase
         $response = $this->actingAs($owner)->get(route('reports.index'));
         $response->assertOk()
             ->assertSee('Laporan Saya')
-            ->assertSee('Menunggu peninjauan')
+            ->assertSee(ReportStatus::Pending->label())
             ->assertSee(ReportReason::FalseInfo->label())
             ->assertDontSee('RAHASIA-PELAPOR-LAIN')
             ->assertDontSee('RAHASIA-ADMIN')

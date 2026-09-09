@@ -96,6 +96,18 @@ class ReportProductModerationService
                 ]);
             }
 
+            $hasOtherActiveSuspension = $this->activeSuspensions($product)
+                ->where('report_id', '!=', $report->id)
+                ->exists();
+            $after = $hasOtherActiveSuspension
+                ? ProductModerationStatus::Suspended
+                : ProductModerationStatus::None;
+
+            if ($after === ProductModerationStatus::None) {
+                $product->moderation_status = ProductModerationStatus::None;
+                $product->save();
+            }
+
             $this->record(
                 ModerationAction::REPORT_PRODUCT_RESTORED,
                 $report,
@@ -103,28 +115,8 @@ class ReportProductModerationService
                 $admin,
                 trim($note),
                 ProductModerationStatus::Suspended,
-                ProductModerationStatus::Suspended,
+                $after,
             );
-
-            if (! $this->hasActiveReportSuspension($product)) {
-                $product->moderation_status = ProductModerationStatus::None;
-                $product->save();
-
-                $restoration = ModerationAction::query()
-                    ->where('product_id', $product->id)
-                    ->where('report_id', $report->id)
-                    ->where('action', ModerationAction::REPORT_PRODUCT_RESTORED)
-                    ->latest('id')
-                    ->firstOrFail();
-                $restoration->forceFill([
-                    'metadata' => [
-                        'moderation_status' => [
-                            'from' => ProductModerationStatus::Suspended->value,
-                            'to' => ProductModerationStatus::None->value,
-                        ],
-                    ],
-                ])->save();
-            }
 
             return $product->refresh();
         });

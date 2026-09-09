@@ -533,8 +533,9 @@ Admin route access must be permission-based, not only URL-hidden.
 8. verification_requests
 9. reports
 10. report_status_histories
-11. contact_clicks
-12. moderation_actions
+11. report_evidences
+12. contact_clicks
+13. moderation_actions
 ```
 
 Logical dependency grouping may be combined into migration batches, but foreign-key order must remain valid.
@@ -1209,7 +1210,7 @@ PRD expects logged-in reporting.
 
 Database Design allows guest reporting for illegal goods.
 
-Architecture should support reporter nullable without forcing the public UI decision immediately.
+Reporter remains nullable because DEC-035/DEC-036 lock a guest high-risk reporting path without a public lookup endpoint.
 
 ### Data security
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 #[Fillable([])]
 class ModerationAction extends Model
@@ -28,6 +29,17 @@ class ModerationAction extends Model
     public const MERCHANT_REJECTED = 'merchant_rejected';
 
     public const UPDATED_AT = null;
+
+    protected static function booted(): void
+    {
+        static::updating(function (): never {
+            throw new LogicException('Audit tindakan moderasi tidak dapat diubah.');
+        });
+
+        static::deleting(function (): never {
+            throw new LogicException('Audit tindakan moderasi tidak dapat dihapus.');
+        });
+    }
 
     public function admin(): BelongsTo
     {
