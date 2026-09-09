@@ -18,7 +18,7 @@
         <x-ui.action-link href="{{ route('admin.reports.index') }}" variant="ghost">Kembali ke antrean</x-ui.action-link>
         <header class="mt-5 flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:justify-between">
             <div><p class="break-all text-sm font-semibold text-primary-700">{{ $report->report_number }}</p><h1 class="mt-1 text-2xl font-bold text-ink">Detail laporan</h1><p class="mt-2 text-sm text-muted">Dikirim {{ $report->created_at->translatedFormat('d M Y, H.i') }} WIB</p></div>
-            <x-ui.badge>{{ $report->status->label() }}</x-ui.badge>
+            <x-ui.badge :variant="$report->status->badgeVariant()">{{ $report->status->label() }}</x-ui.badge>
         </header>
         <x-ui.form-errors :bag="$errors" class="mt-6" />
         <div class="mt-7 grid gap-8 md:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">

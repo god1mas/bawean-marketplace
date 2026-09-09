@@ -19,7 +19,7 @@
                         <div class="min-w-0"><h2 class="break-all font-semibold text-ink">{{ $report->report_number }}</h2><p class="mt-1 break-words text-sm text-muted">{{ $report->product?->title ?? $report->sellerProfile?->display_name ?? 'Target tidak tersedia' }}</p></div>
                         <div><span class="text-xs text-muted">Alasan</span><p class="text-sm text-ink">{{ $report->reason->label() }}</p></div>
                         <div><span class="text-xs text-muted">Prioritas</span><p><x-ui.badge :variant="$report->priority === App\Enums\ReportPriority::Urgent ? 'danger' : 'neutral'">{{ $report->priority->label() }}</x-ui.badge></p></div>
-                        <div><span class="text-xs text-muted">Status</span><p><x-ui.badge>{{ $report->status->label() }}</x-ui.badge></p><p class="mt-1 text-xs text-muted">{{ $report->created_at->locale('id')->diffForHumans() }}</p></div>
+                        <div><span class="text-xs text-muted">Status</span><p><x-ui.badge :variant="$report->status->badgeVariant()">{{ $report->status->label() }}</x-ui.badge></p><p class="mt-1 text-xs text-muted">{{ $report->created_at->locale('id')->diffForHumans() }}</p></div>
                         <x-ui.action-link href="{{ route('admin.reports.show', $report) }}">Buka</x-ui.action-link>
                     </article>
                 @endforeach

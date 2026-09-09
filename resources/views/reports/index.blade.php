@@ -20,7 +20,7 @@
                             <p class="mt-3 rounded-sm bg-surface px-3 py-2 text-sm text-ink"><span class="font-semibold">Hasil:</span> {{ $report->resolution }}</p>
                         @endif
                     </div>
-                    <x-ui.badge variant="neutral">{{ $report->status->label() }}</x-ui.badge>
+                    <x-ui.badge :variant="$report->status->badgeVariant()">{{ $report->status->label() }}</x-ui.badge>
                 </article>
             @endforeach
         </div>

@@ -39,7 +39,14 @@ class AdminReportWorkflowTest extends TestCase
             'status' => ReportStatus::Pending->value,
             'priority' => ReportPriority::Urgent->value,
             'reason' => ReportReason::IllegalItem->value,
-        ]))->assertOk()->assertSee($report->report_number)->assertDontSee('reporter_ip_hash');
+        ]))->assertOk()
+            ->assertSee($report->report_number)
+            ->assertSee('Menunggu ditinjau')
+            ->assertSee('Sedang ditinjau')
+            ->assertSee('Selesai ditinjau')
+            ->assertSee('Ditolak')
+            ->assertDontSee('Laporan ditutup')
+            ->assertDontSee('reporter_ip_hash');
         $this->get(route('admin.reports.show', $report))->assertOk()->assertSee($report->description)->assertSee('Mulai pemeriksaan');
     }
 
@@ -135,8 +142,12 @@ class AdminReportWorkflowTest extends TestCase
         $response->assertOk()
             ->assertSee('Menunggu ditinjau')
             ->assertSee('Selesai ditinjau')
-            ->assertSee('Laporan ditutup');
+            ->assertSee('Ditolak');
         $this->assertSame(2, substr_count($response->getContent(), 'Sedang ditinjau'));
+        $this->assertSame('danger', ReportStatus::Pending->badgeVariant());
+        $this->assertSame('warning', ReportStatus::Reviewing->badgeVariant());
+        $this->assertSame('success', ReportStatus::Resolved->badgeVariant());
+        $this->assertSame('neutral', ReportStatus::Rejected->badgeVariant());
         $this->assertSame(ReportStatus::Pending, $pending->fresh()->status);
         $this->assertSame(ReportStatus::Reviewing, $noteOnly->fresh()->status);
         $this->assertNull($noteOnly->fresh()->resolved_at);

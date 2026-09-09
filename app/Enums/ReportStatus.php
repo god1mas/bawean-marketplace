@@ -37,7 +37,17 @@ enum ReportStatus: string
             self::Pending => 'Menunggu ditinjau',
             self::Reviewing => 'Sedang ditinjau',
             self::Resolved => 'Selesai ditinjau',
-            self::Rejected => 'Laporan ditutup',
+            self::Rejected => 'Ditolak',
+        };
+    }
+
+    public function badgeVariant(): string
+    {
+        return match ($this) {
+            self::Pending => 'danger',
+            self::Reviewing => 'warning',
+            self::Resolved => 'success',
+            self::Rejected => 'neutral',
         };
     }
 }
