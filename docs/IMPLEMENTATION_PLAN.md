@@ -1452,82 +1452,144 @@ Run migration lifecycle on the test database, full application regression, Pint,
 
 **Goal:** platform is operable without direct DB edits.
 
-## 13.1 Admin dashboard
+## 13.0 Phase 9.0 — Scope and policy lock
 
-**Status:** `READY`
+**Status:** `COMPLETE` — Product Owner locked the Phase 9 account, seller,
+product, appeal, merchant revocation, admin-tier, reason-taxonomy,
+subject-message, audit, and out-of-scope decisions on 9 September 2026. See
+`DEC-039` through `DEC-048`.
 
-Show operational summary:
-
-- open reports;
-- merchant verification queue;
-- listings needing action;
-- health indicators.
-
-Each number links to filtered list.
+No application code, route, migration, or dependency change belongs to this
+planning checkpoint.
 
 ---
 
-## 13.2 User management
+## 13.1 Phase 9.1 — Admin permission tier, audit/schema foundation, and minimal dashboard
 
 **Status:** `READY`
 
-Admin actions:
+Introduce moderator/super-admin capability separation beneath the existing
+`admin` authentication role, extend the append-only audit foundation for Phase 9
+targets/reasons/messages/reversals, and provide a compact `/admin` operational
+summary.
 
-- search;
-- filter;
-- suspend;
-- restore;
-- inspect safe history.
-
-Reason required for sensitive actions.
+Dashboard queues may include open reports, merchant verification, products
+needing moderation, suspended sellers, and suspended or blocked accounts. Each
+number links to a filtered server-paginated queue. Do not add decorative charts
+or SLA promises before operator/SLA decisions are locked. Phase 9.1 is not
+started by this plan update.
 
 ---
 
-## 13.3 Product moderation
+## 13.2 Phase 9.2 — General product moderation
 
 **Status:** `READY`
 
-Actions:
+Implement independent product search/review and canonical transitions for
+revision required, suspension, restoration, rejection, and admin reopen. Keep
+commercial lifecycle separate. Adverse actions require a reason code, safe
+seller-facing message, optional report source, internal note, row locking, and
+append-only audit.
 
-- suspend;
-- restore;
-- archive/hide where supported;
-- request correction using `moderation_status=revision_required` where appropriate.
+Seller cannot directly resubmit a rejected product, and archive must not be used
+as punishment. General and report-linked suspension must coexist without an
+unsafe restore.
 
 ---
 
-## 13.4 Category management
+## 13.3 Phase 9.3 — Seller moderation
+
+**Status:** `READY`
+
+Add the distinct seller operational state and manual suspend/restore workflow.
+A suspended seller keeps buyer and private remediation access but cannot publish,
+reactivate, renew, submit merchant verification, or expose seller products,
+profile, or contact publicly. Enforce this through policy/query boundaries; do
+not bulk-mutate product records.
+
+---
+
+## 13.4 Phase 9.4 — Account management
+
+**Status:** `READY`
+
+Provide server-paginated user search/history plus ordinary-member suspension and
+restoration for moderators. Super-admin additionally handles block/unblock and
+admin-account enforcement. Revoke sessions immediately and hide related public
+seller content without hard delete or product mutation.
+
+Self-enforcement, moderator-on-admin enforcement, role/admin-level payload
+mutation, and removal of the last active super-admin must be rejected.
+
+---
+
+## 13.5 Phase 9.5 — Merchant revocation and enforcement hardening
+
+**Status:** `READY`
+
+Implement audited verification revocation to `unverified` while retaining
+`seller_type=merchant`. Remove verified presentation and UMKM
+publishing/visibility through canonical eligibility rules while retaining Pasar
+capability where otherwise allowed.
+
+Harden all Phase 9 transitions for concurrency, replay/idempotency, independent
+enforcement sources, reversal linkage, and invariant-preserving transactions.
+
+---
+
+## 13.6 Phase 9.6 — Appeal
+
+**Status:** `READY`
+
+Implement one in-app appeal per moderation action using `pending`, `reviewing`,
+`upheld`, and `overturned`. Use first-reviewer ownership and prefer a reviewer
+different from the original enforcement actor when staffing permits. Appeal
+must not reopen or reuse the Phase 8 report workflow.
+
+---
+
+## 13.7 Phase 9.7 — Restricted/prohibited-goods integration
 
 **Status:** `READY-PARTIAL`
 
-CRUD with:
-
-- parent;
-- scope;
-- active flag;
-- sort order.
-
-Risk policy fields depend on `DEC-P04`.
+Wire the locked technical reason codes into validation, moderation presentation,
+and audit. Human review remains mandatory. Final legal definitions, escalation,
+and public copy remain blocked by `DEC-P04`; do not invent them or make automatic
+violation judgments.
 
 ---
 
-## 13.5 Audit
+## 13.8 Phase 9.8 — Security, privacy, responsive, and accessibility audit
 
 **Status:** `READY`
 
-Admin can inspect immutable application-level moderation history.
+Audit authorization, IDOR, actor integrity, CSRF, confirmation, session
+revocation, concurrency, append-only history, privacy boundaries, seller-facing
+messages, keyboard use, focus, touch targets, and 360/768/1280 px layouts.
 
 ---
 
-## 13.6 Admin permission separation
+## 13.9 Phase 9.9 — Migration lifecycle and full regression
 
-**Status:** `READY-PARTIAL`
+**Status:** `READY`
 
-Must support moderator vs super-admin distinction.
+Run migration fresh/rollback/migrate only on the verified test database, then run
+the complete application suite, Pint, Vite, and route/security audit. Phase 1-8
+critical behavior must remain intact.
 
-Exact implementation can be locked with MFA/permission technical decision.
+---
 
-AT-08 must pass.
+## 13.10 Phase 9.10 — Documentation and closure
+
+**Status:** `READY`
+
+Synchronize database, flow, technical, decision, and implementation documents
+with the validated implementation and record remaining production blockers.
+Close Phase 9 only after all applicable quality gates pass and there are no open
+S0/S1 defects.
+
+Admin MFA provider, final legal prohibited/restricted-goods copy, and SLA/operator
+details remain separate production decisions and must not be silently invented.
 
 ---
 

@@ -897,6 +897,222 @@ production anti-abuse hardening belongs to release readiness.
 
 ---
 
+### DEC-039 — Account block semantics
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner
+
+`users.status=blocked` is the indefinite account-ban state. A blocked account
+cannot log in or perform protected actions, all existing sessions are revoked,
+and its seller profile and products are excluded from public visibility. Data
+and audit history remain retained; enforcement never performs a hard delete.
+Only a super-admin may reverse `blocked`. No additional permanent-ban state
+will be introduced.
+
+**Reason:** The existing state represents indefinite enforcement without
+duplicating status concepts or destroying evidence.
+
+**Consequences:** Account policies, public queries, contact eligibility, session
+revocation, and audit must enforce it consistently. Hard-delete moderation
+remains out of scope.
+
+---
+
+### DEC-040 — Manual restoration for account and seller suspension
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner
+
+Account and seller suspensions use manual admin restoration in v1 and do not
+expire automatically.
+
+**Reason:** This is the smallest operable model for human enforcement.
+
+**Consequences:** Do not add `suspended_until`, expiry jobs, or scheduler-based
+restoration. Timed suspension is deferred.
+
+---
+
+### DEC-041 — Rejected product semantics
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner
+
+`products.moderation_status=rejected` is terminal for seller actions. The seller
+may view the product privately but cannot publish, reactivate, renew, or directly
+resubmit it. An admin may reopen it to `revision_required`, including after an
+approved appeal. Lifecycle remains separate, and `archived` must not be used as
+punishment.
+
+**Reason:** The record and enforcement remain intact while an explicit admin
+reopen path permits correction of a decision.
+
+**Consequences:** Seller UI and policies must expose the record without offering
+forbidden actions. Punitive archive remains out of scope.
+
+---
+
+### DEC-042 — Single in-app appeal per enforcement action
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner
+
+V1 supports one appeal per moderation action through a separate appeal object,
+not reports. Canonical states are `pending`, `reviewing`, `upheld`, and
+`overturned`. Reviewer ownership follows the first-reviewer pattern where
+practical. A reviewer different from the original enforcement actor is preferred
+when available, without making review impossible for a single-admin operation.
+
+**Reason:** Appeals need an auditable lifecycle tied to the exact enforcement
+without changing the closed report state machine.
+
+**Consequences:** The database must enforce one appeal per moderation action.
+Multi-level appeal and legal case management remain out of scope.
+
+---
+
+### DEC-043 — Seller suspension affects seller capability only
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner
+
+A suspended seller retains login and buyer capabilities and may access private
+seller history, edit product information, and save drafts. Suspension blocks
+publish, reactivate, renew, merchant verification/resubmission, the public seller
+profile, all public seller products, and public WhatsApp seller contact. Products
+must not be bulk-mutated. Restoration removes only the seller-level restriction;
+product moderation remains independent.
+
+**Reason:** Seller enforcement must be reversible without corrupting product
+lifecycle or removing unrelated buyer access.
+
+**Consequences:** Seller status requires a distinct operational state enforced
+by policies and canonical public queries.
+
+---
+
+### DEC-044 — Merchant verification revocation
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner
+
+Revocation changes merchant `verification_status` to `unverified` without
+changing `seller_type` to `personal`. The verified badge, UMKM publishing, and
+UMKM public visibility are removed through canonical rules. Pasar capability
+remains when the seller and account are otherwise eligible. Verification history
+and audit are retained.
+
+**Reason:** Verification state removes verified capabilities without rewriting
+seller identity or product records.
+
+**Consequences:** Existing UMKM listings are hidden rather than bulk-mutated.
+Reapplication policy may be defined separately if needed.
+
+---
+
+### DEC-045 — Admin capability tiers
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner / Security
+
+`moderator` and `super_admin` are capability levels beneath the existing `admin`
+authentication role. Moderators may handle reports, product moderation, seller
+moderation, ordinary-member suspension/restoration, and authorized merchant
+verification. Super-admin additionally controls account block/unblock, admin
+account enforcement, and other high-risk administration.
+
+Self-suspension and self-block are forbidden. A moderator cannot enforce against
+an admin, and the last active super-admin cannot be removed, suspended, or
+blocked. Enforcement forms cannot change role or admin level. V1 does not require
+second-admin approval.
+
+**Reason:** This provides server-side privilege separation without turning
+seller or merchant states into authentication roles.
+
+**Consequences:** Phase 9 needs capability-aware gates/policies and
+last-super-admin protection. The MFA mechanism remains pending under `TD-06` and
+required before public launch.
+
+---
+
+### DEC-046 — Stable prohibited/restricted-goods reason codes
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner / Trust & Safety
+
+The initial system reason taxonomy is:
+
+```text
+illegal_or_dangerous
+fraud_or_scam
+counterfeit
+regulated_or_restricted
+prohibited_service
+other_policy
+```
+
+These are stable technical reason codes, not final legal wording. A category or
+report never creates an automatic violation judgment; human moderation remains
+required.
+
+**Reason:** Enforcement and historical audit need stable identifiers before
+public legal wording is finalized.
+
+**Consequences:** Final definitions, escalation, and public copy remain blocked
+by `DEC-P04`; later copy changes should not rewrite historical codes.
+
+---
+
+### DEC-047 — Subject-facing enforcement communication
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner / Privacy
+
+Product revision, suspension, and rejection; seller suspension; account
+suspension and block; and merchant verification revocation require both a
+`reason_code` and a safe subject-facing message. The internal admin note remains
+separate. The subject-facing message must not expose reporter identity, report
+evidence, private reporter data, internal investigation or notes, or unnecessary
+admin identity.
+
+**Reason:** Affected users need an actionable explanation without crossing
+report, evidence, or operator privacy boundaries.
+
+**Consequences:** Persistence and view models must represent internal and
+subject-facing text independently.
+
+---
+
+### DEC-048 — Shared append-only enforcement ledger
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner / Security
+
+`moderation_actions` remains the shared append-only ledger for Phase 9. Additive
+support may cover a user target, stable reason code, subject-facing message, and
+explicit reversal linkage. The authenticated server context always supplies the
+actor.
+
+**Reason:** Extending the existing audited ledger avoids parallel histories and
+supports safe, attributable reversal.
+
+**Consequences:** Existing records remain immutable. Hard-delete enforcement,
+automatic bans or violation judgments, automatic suspension expiry, ML scoring,
+multi-level appeals, second-admin approval, decorative analytics, premature SLA
+alerts, and final legal policy copy remain outside Phase 9 v1.
+
+---
+
 ## 4. Clarifications and Document Conflicts
 
 ### CONFLICT-001 — Reporting login requirement vs guest reporting
