@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\CategoryMarketplaceScope;
+use App\Enums\ModerationReasonCode;
 use App\Enums\ProductListingSpace;
 use App\Enums\ProductStatus;
 use App\Enums\SellerType;
@@ -18,6 +19,7 @@ use App\Models\VerificationEvidence;
 use App\Models\VerificationRequest;
 use App\Services\Catalog\PublishProductService;
 use App\Services\Merchant\MerchantEvidenceStorage;
+use App\Services\Merchant\RevokeMerchantVerification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Database\QueryException;
@@ -576,6 +578,55 @@ class MerchantVerificationTest extends TestCase
             'resubmit_confirmation' => '1',
         ])->assertSessionHasErrors('revision');
         $this->assertSame(VerificationRequestStatus::Approved, $approvedRequest->fresh()->status);
+    }
+
+    public function test_revoked_merchant_can_start_a_fresh_manual_verification_without_losing_history(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->superAdmin()->create();
+        $seller = $this->createSeller($owner);
+        $previousRequest = $this->verificationRequest($seller->id, 'VM-2026-PREVIOUS');
+        $previousRequest->forceFill([
+            'status' => VerificationRequestStatus::Approved,
+            'active_seller_profile_id' => null,
+            'reviewed_by' => $admin->id,
+            'reviewed_at' => now(),
+        ])->save();
+        $seller->forceFill([
+            'seller_type' => SellerType::Merchant,
+            'verification_status' => SellerVerificationStatus::Verified,
+            'verified_by' => $admin->id,
+            'verified_at' => now(),
+        ])->save();
+
+        app(RevokeMerchantVerification::class)->execute(
+            $seller,
+            $admin,
+            ModerationReasonCode::OtherPolicy,
+            'Verifikasi merchant perlu diajukan kembali.',
+            'Catatan revokasi pengujian.',
+        );
+
+        $this->actingAs($owner)
+            ->get(route('seller.merchant-verification.create'))
+            ->assertOk()
+            ->assertSee('Kirim pengajuan merchant');
+
+        $this->post(route('seller.merchant-verification.store'), $this->validPayload())
+            ->assertRedirect(route('seller.merchant-verification.create'))
+            ->assertSessionHasNoErrors();
+
+        $newRequest = $seller->verificationRequests()->latest('id')->firstOrFail();
+        $this->assertNotSame($previousRequest->id, $newRequest->id);
+        $this->assertSame(VerificationRequestStatus::Pending, $newRequest->status);
+        $this->assertSame(VerificationRequestStatus::Approved, $previousRequest->fresh()->status);
+        $this->assertSame(SellerType::Merchant, $seller->fresh()->seller_type);
+        $this->assertSame(SellerVerificationStatus::Pending, $seller->fresh()->verification_status);
+        $this->assertDatabaseHas('moderation_actions', [
+            'seller_profile_id' => $seller->id,
+            'action' => ModerationAction::MERCHANT_VERIFICATION_REVOKED,
+        ]);
+        $this->assertDatabaseCount('verification_requests', 2);
     }
 
     public function test_failed_revision_upload_keeps_existing_evidence_and_cleans_new_file(): void

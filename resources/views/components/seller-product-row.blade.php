@@ -29,10 +29,11 @@
     $image = $product->primaryImage;
     $imageUrl = $image ? Storage::disk($image->disk)->url($image->path) : null;
     $actions = $product->getAttribute('seller_actions') ?? ['edit'];
-    $sellerMessage = $product->moderationActions
+    $sellerAction = $product->moderationActions
         ->whereNotNull('subject_message')
         ->sortByDesc('id')
-        ->first()?->subject_message;
+        ->first();
+    $sellerMessage = $sellerAction?->subject_message;
     $reportSuspension = $product->activeReportSuspensionAction();
     $appealableAction = $product->moderationActions->sortByDesc('id')->first(fn ($entry) => in_array($entry->action, [
         App\Models\ModerationAction::PRODUCT_REVISION_REQUIRED,
@@ -79,6 +80,9 @@
         @if ($product->moderation_status !== ProductModerationStatus::None && ($sellerMessage || $reportSuspension))
             <x-ui.alert variant="warning" class="mt-4">
                 <p class="font-semibold">Produk memerlukan perhatian.</p>
+                @if ($sellerAction?->reason_code)
+                    <p class="mt-1 text-sm">Kategori: {{ $sellerAction->reason_code->label() }}</p>
+                @endif
                 <p class="mt-1 break-words">{{ $sellerMessage ?? $reportSuspension->note }}</p>
                 <p class="mt-1 text-sm">Anda tetap dapat memperbaiki informasi produk. Penerbitan, pengaktifan kembali, dan perpanjangan belum tersedia selama penangguhan.</p>
             </x-ui.alert>

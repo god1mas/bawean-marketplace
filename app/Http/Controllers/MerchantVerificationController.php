@@ -9,6 +9,7 @@ use App\Enums\VerificationEvidenceType;
 use App\Http\Requests\ResubmitMerchantVerificationRequest;
 use App\Http\Requests\ReviseMerchantVerificationRequest;
 use App\Http\Requests\StoreMerchantVerificationRequest;
+use App\Models\ModerationAction;
 use App\Models\SellerProfile;
 use App\Models\VerificationEvidence;
 use App\Services\Merchant\DownloadMerchantEvidence;
@@ -39,15 +40,24 @@ class MerchantVerificationController extends Controller
             ->latest('submitted_at')
             ->first();
 
+        $hasActiveRequest = $seller->verificationRequests()
+            ->whereNotNull('active_seller_profile_id')
+            ->exists();
+        $isRevokedMerchant = $seller->seller_type === SellerType::Merchant
+            && $seller->moderationActions()
+                ->where('action', ModerationAction::MERCHANT_VERIFICATION_REVOKED)
+                ->exists();
+
         return view('seller.merchant-verification', [
             'seller' => $seller,
             'verificationRequest' => $verificationRequest,
             'evidenceTypes' => VerificationEvidenceType::cases(),
             'maySubmit' => $seller->operational_status === SellerOperationalStatus::Active
-                && $verificationRequest === null
+                && ! $hasActiveRequest
                 && ! ($seller->seller_type === SellerType::Merchant
                 && $seller->verification_status === SellerVerificationStatus::Verified)
-                && $seller->verification_status === SellerVerificationStatus::Unverified,
+                && $seller->verification_status === SellerVerificationStatus::Unverified
+                && ($seller->seller_type === SellerType::Personal || $isRevokedMerchant),
         ]);
     }
 

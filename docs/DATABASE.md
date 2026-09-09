@@ -545,6 +545,16 @@ Produk UMKM tidak memiliki masa kedaluwarsa 30 hari, tetapi stok kosong dan akti
 | revision_required | pending | Seller memperbaiki dan mengirim ulang pengajuan yang sama. |
 | verified | unverified | Pencabutan manual karena pelanggaran; wajib moderation_action. |
 
+Setelah pencabutan, seller tetap bertipe `merchant` dan histori pengajuan serta
+audit pencabutan dipertahankan. Akun aktif dengan seller aktif dapat membuat
+pengajuan baru hanya bila ledger memiliki tindakan pencabutan canonical; status
+verifikasi berubah ke `pending` dan pengajuan baru kembali melalui review
+manual. Pengajuan lama tidak digunakan ulang dan tidak ada pemulihan otomatis.
+
+Reason code Phase 9 adalah identifier teknis yang stabil, bukan rumusan hukum
+final. Reason laporan `illegal_item` hanya menaikkan prioritas antrean dan tidak
+otomatis menghasilkan keputusan pelanggaran atau tindakan moderasi.
+
 ## 8.4 Pelaporan barang ilegal
 
 Reason illegal_item otomatis memberi priority=urgent dan notifikasi admin.

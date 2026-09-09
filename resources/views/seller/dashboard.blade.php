@@ -16,6 +16,9 @@
 
     @if ($profile->operational_status === SellerOperationalStatus::Suspended)
         <x-ui.alert variant="warning" class="mb-6" title="Kemampuan penjual ditangguhkan">
+            @if ($sellerSuspension?->reason_code)
+                <p class="text-sm">Kategori: {{ $sellerSuspension->reason_code->label() }}</p>
+            @endif
             <p>{{ $sellerSuspension?->subject_message ?? 'Profil penjual sedang dibatasi sementara.' }}</p>
             <p class="mt-1 text-sm">Anda tetap dapat memperbaiki produk dan menyimpan draft. Penerbitan, pengaktifan kembali, perpanjangan, kontak publik, dan pengajuan merchant belum tersedia.</p>
         </x-ui.alert>
@@ -69,6 +72,10 @@
         @elseif ($profile->seller_type === SellerType::Personal
             && $profile->verification_status === SellerVerificationStatus::Unverified)
             <x-ui.action-link href="{{ route('seller.merchant-verification.create') }}">Upgrade merchant</x-ui.action-link>
+        @elseif ($profile->seller_type === SellerType::Merchant
+            && $profile->verification_status === SellerVerificationStatus::Unverified)
+            <x-ui.badge variant="warning">Verifikasi merchant dicabut</x-ui.badge>
+            <x-ui.action-link href="{{ route('seller.merchant-verification.create') }}" variant="ghost">Ajukan verifikasi kembali</x-ui.action-link>
         @endif
     </div>
 

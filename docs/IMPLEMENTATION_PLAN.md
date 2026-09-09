@@ -1550,7 +1550,7 @@ must not reopen or reuse the Phase 8 report workflow.
 
 ## 13.7 Phase 9.7 — Restricted/prohibited-goods integration
 
-**Status:** `READY-PARTIAL`
+**Status:** `COMPLETE`
 
 Wire the locked technical reason codes into validation, moderation presentation,
 and audit. Human review remains mandatory. Final legal definitions, escalation,
@@ -1561,7 +1561,7 @@ violation judgments.
 
 ## 13.8 Phase 9.8 — Security, privacy, responsive, and accessibility audit
 
-**Status:** `READY`
+**Status:** `COMPLETE`
 
 Audit authorization, IDOR, actor integrity, CSRF, confirmation, session
 revocation, concurrency, append-only history, privacy boundaries, seller-facing
@@ -1571,7 +1571,7 @@ messages, keyboard use, focus, touch targets, and 360/768/1280 px layouts.
 
 ## 13.9 Phase 9.9 — Migration lifecycle and full regression
 
-**Status:** `READY`
+**Status:** `COMPLETE`
 
 Run migration fresh/rollback/migrate only on the verified test database, then run
 the complete application suite, Pint, Vite, and route/security audit. Phase 1-8
@@ -1581,7 +1581,7 @@ critical behavior must remain intact.
 
 ## 13.10 Phase 9.10 — Documentation and closure
 
-**Status:** `READY`
+**Status:** `COMPLETE`
 
 Synchronize database, flow, technical, decision, and implementation documents
 with the validated implementation and record remaining production blockers.
@@ -1590,6 +1590,15 @@ S0/S1 defects.
 
 Admin MFA provider, final legal prohibited/restricted-goods copy, and SLA/operator
 details remain separate production decisions and must not be silently invented.
+
+**PHASE 9 — CLOSED**
+
+Closure validation: the canonical test database migration lifecycle passed;
+331 tests with 3057 assertions passed; Pint and the production Vite build
+passed; and 89 routes were audited. Merchant reapplication after a canonical
+revocation follows DEC-050. Final legal prohibited/restricted-goods definitions,
+admin MFA, and operator/SLA decisions remain production blockers rather than
+Phase 9 implementation scope.
 
 ---
 

@@ -1141,6 +1141,33 @@ enforcement.
 
 ---
 
+### DEC-050 — Merchant reapplication after verification revocation
+
+**Status:** `LOCKED`
+**Date:** 10 September 2026
+**Owner:** Product Owner / Trust & Safety
+
+An active account with an active seller profile may submit a fresh merchant
+verification request after verification was revoked only when the canonical
+`merchant_verification_revoked` moderation action exists. The seller remains
+`seller_type=merchant`, changes from `verification_status=unverified` to
+`pending`, and starts a new manual-review request. Previous verification
+requests and the revocation audit remain immutable history.
+
+Reapplication does not restore verification automatically, reuse an old
+request, bypass review, or impose a cooldown in v1. Suspended or blocked
+accounts and suspended seller profiles remain ineligible.
+
+**Reason:** Revocation is an audited enforcement event, while a later
+application is a new request that must pass the same manual verification
+boundary.
+
+**Consequences:** Eligibility is derived server-side from the current account,
+seller state, and canonical revocation ledger. The client cannot select prior
+requests or change verification state directly.
+
+---
+
 ## 4. Clarifications and Document Conflicts
 
 ### CONFLICT-001 — Reporting login requirement vs guest reporting

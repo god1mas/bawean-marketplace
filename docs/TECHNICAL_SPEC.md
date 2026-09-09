@@ -1192,6 +1192,18 @@ dan keputusan terminal. Self-service hanya melewati route `auth.active`; banding
 account dibuat admin tanpa menerima appellant ID. Overturn memeriksa state
 terkini dan reversal ledger sebelum mengubah proyeksi domain.
 
+Phase 9.7–9.10 mengunci reason taxonomy sebagai identifier teknis, bukan teks
+hukum final. Presentasi subjek hanya memakai kategori ramah dan
+`subject_message`; internal note, reporter, serta bukti tetap terbatas pada
+admin berwenang. `illegal_item` memengaruhi prioritas report tetapi tidak
+membuat enforcement otomatis.
+
+Merchant yang verifikasinya dicabut dapat mengajukan request baru hanya bila
+akun dan seller aktif serta ledger memiliki revocation canonical. Service
+mengunci user dan seller, mempertahankan `seller_type=merchant`, histori request,
+dan audit lama, lalu menetapkan `verification_status=pending`. Semua request
+tetap melalui review manual dan tidak memulihkan verifikasi secara otomatis.
+
 ---
 
 ## 25. Rate Limiting

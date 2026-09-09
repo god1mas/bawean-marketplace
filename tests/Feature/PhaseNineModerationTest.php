@@ -162,6 +162,7 @@ class PhaseNineModerationTest extends TestCase
         $this->get(route('marketplace.product', $product->slug))->assertNotFound();
         $this->actingAs($seller->user)->get(route('seller.profile.create'))
             ->assertOk()
+            ->assertSee(ModerationReasonCode::FraudOrScam->label())
             ->assertSee('Akses jual ditangguhkan.')
             ->assertDontSee('Catatan admin rahasia.');
         $this->get(route('seller.merchant-verification.create'))
@@ -170,6 +171,27 @@ class PhaseNineModerationTest extends TestCase
             ->assertDontSee('Kirim pengajuan merchant');
         $this->assertFalse(Gate::forUser($seller->user)->allows('publish', $product));
         $this->assertTrue(Gate::forUser($seller->user)->allows('update', $product));
+    }
+
+    public function test_illegal_item_report_does_not_automatically_enforce_or_assign_a_reason_code(): void
+    {
+        $product = $this->activeProduct();
+
+        app(CreateReportService::class)->create(
+            $product,
+            User::factory()->create(),
+            ReportReason::IllegalItem,
+            'Laporan harus diperiksa manusia sebelum tindakan enforcement.',
+            null,
+        );
+
+        $this->assertSame(ProductModerationStatus::None, $product->fresh()->moderation_status);
+        $this->assertDatabaseCount('moderation_actions', 0);
+        $this->assertDatabaseHas('reports', [
+            'product_id' => $product->id,
+            'reason' => ReportReason::IllegalItem->value,
+            'status' => ReportStatus::Pending->value,
+        ]);
     }
 
     public function test_restoring_seller_does_not_clear_independent_product_moderation(): void

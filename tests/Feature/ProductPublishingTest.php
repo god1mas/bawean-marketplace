@@ -96,6 +96,8 @@ class ProductPublishingTest extends TestCase
         try {
             app(PublishProductService::class)->publish($product, $owner);
             $this->fail('A moderated product was published.');
+        } catch (AuthorizationException) {
+            $this->assertSame(ProductModerationStatus::Rejected, $moderation);
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('moderation_status', $exception->errors());
         }

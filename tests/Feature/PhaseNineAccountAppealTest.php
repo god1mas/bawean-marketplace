@@ -134,6 +134,7 @@ class PhaseNineAccountAppealTest extends TestCase
         $this->assertDatabaseCount('moderation_appeals', 1);
         $this->actingAs($owner)->get(route('appeals.index'))
             ->assertOk()
+            ->assertSee(ModerationReasonCode::OtherPolicy->label())
             ->assertSee('Tindakan diperlukan berdasarkan pemeriksaan kebijakan.')
             ->assertDontSee('Catatan internal pengujian.');
     }

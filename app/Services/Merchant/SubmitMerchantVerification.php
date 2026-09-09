@@ -5,8 +5,10 @@ namespace App\Services\Merchant;
 use App\Enums\SellerOperationalStatus;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
+use App\Enums\UserStatus;
 use App\Enums\VerificationEvidenceType;
 use App\Enums\VerificationRequestStatus;
+use App\Models\ModerationAction;
 use App\Models\User;
 use App\Models\VerificationEvidence;
 use App\Models\VerificationRequest;
@@ -31,7 +33,15 @@ class SubmitMerchantVerification
 
         try {
             return DB::transaction(function () use ($user, $data, $files, &$storedPaths): VerificationRequest {
-                $seller = $user->sellerProfile()->lockForUpdate()->first();
+                $account = User::query()->lockForUpdate()->findOrFail($user->getKey());
+
+                if ($account->status !== UserStatus::Active) {
+                    throw ValidationException::withMessages([
+                        'business_name' => 'Verifikasi merchant tidak tersedia untuk akun ini.',
+                    ]);
+                }
+
+                $seller = $account->sellerProfile()->lockForUpdate()->first();
 
                 if ($seller === null || $seller->trashed()) {
                     throw ValidationException::withMessages([
@@ -63,9 +73,16 @@ class SubmitMerchantVerification
                     ]);
                 }
 
-                if ($seller->seller_type !== SellerType::Personal
-                    || $seller->verification_status !== SellerVerificationStatus::Unverified
-                    || $seller->verified_by !== null || $seller->verified_at !== null) {
+                $isInitialApplication = $seller->seller_type === SellerType::Personal
+                    && $seller->verified_by === null
+                    && $seller->verified_at === null;
+                $isRevokedMerchant = $seller->seller_type === SellerType::Merchant
+                    && $seller->moderationActions()
+                        ->where('action', ModerationAction::MERCHANT_VERIFICATION_REVOKED)
+                        ->exists();
+
+                if ($seller->verification_status !== SellerVerificationStatus::Unverified
+                    || (! $isInitialApplication && ! $isRevokedMerchant)) {
                     throw ValidationException::withMessages([
                         'business_name' => 'Status profil penjual tidak memenuhi syarat untuk pengajuan merchant baru.',
                     ]);

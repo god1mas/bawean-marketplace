@@ -23,6 +23,9 @@
                 ? 'Perbarui informasi yang masih berlaku. Status tayang dan pemeriksaan produk tidak berubah otomatis.'
                 : 'Foto dapat ditambahkan sekarang atau nanti sebelum produk diterbitkan. Maksimal enam foto, masing-masing 5 MB.' }}
         </x-ui.alert>
+        <p class="mt-4 text-sm text-muted">
+            Listing harus mematuhi aturan marketplace. Barang atau layanan yang dilarang maupun dibatasi dapat ditinjau dan dimoderasi. Rincian kebijakan legal final masih dalam penyusunan.
+        </p>
         <x-ui.form-errors :bag="$errors" class="mt-6" />
 
         <form method="POST" action="{{ $isEdit ? route('seller.products.update', $product) : route('seller.products.store') }}" enctype="multipart/form-data"
