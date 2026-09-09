@@ -1,4 +1,9 @@
 <nav {{ $attributes->class('flex flex-wrap gap-2 border-b border-border pb-3') }} aria-label="Navigasi administrasi">
+    <a href="{{ route('admin.dashboard') }}" @class([
+        'inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
+        'bg-primary-50 text-primary-800' => request()->routeIs('admin.dashboard'),
+        'text-muted' => ! request()->routeIs('admin.dashboard'),
+    ]) @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif>Dashboard</a>
     <a href="{{ route('admin.verifications.index') }}" @class([
         'inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
         'bg-primary-50 text-primary-800' => request()->routeIs('admin.verifications.*'),
@@ -9,4 +14,14 @@
         'bg-primary-50 text-primary-800' => request()->routeIs('admin.reports.*'),
         'text-muted' => ! request()->routeIs('admin.reports.*'),
     ]) @if (request()->routeIs('admin.reports.*')) aria-current="page" @endif>Laporan</a>
+    <a href="{{ route('admin.products.index') }}" @class([
+        'inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
+        'bg-primary-50 text-primary-800' => request()->routeIs('admin.products.*'),
+        'text-muted' => ! request()->routeIs('admin.products.*'),
+    ]) @if (request()->routeIs('admin.products.*')) aria-current="page" @endif>Moderasi produk</a>
+    <a href="{{ route('admin.sellers.index') }}" @class([
+        'inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
+        'bg-primary-50 text-primary-800' => request()->routeIs('admin.sellers.*'),
+        'text-muted' => ! request()->routeIs('admin.sellers.*'),
+    ]) @if (request()->routeIs('admin.sellers.*')) aria-current="page" @endif>Penjual</a>
 </nav>

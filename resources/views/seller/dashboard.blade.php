@@ -1,5 +1,6 @@
 @php
     use App\Enums\SellerType;
+    use App\Enums\SellerOperationalStatus;
     use App\Enums\SellerVerificationStatus;
 
     $isVerifiedMerchant = $profile->seller_type === SellerType::Merchant
@@ -10,6 +11,13 @@
     @if ($errors->any())
         <x-ui.alert variant="error" class="mb-6" title="Tindakan belum dapat diproses" tabindex="-1" x-data x-init="$el.focus()">
             {{ $errors->first() }}
+        </x-ui.alert>
+    @endif
+
+    @if ($profile->operational_status === SellerOperationalStatus::Suspended)
+        <x-ui.alert variant="warning" class="mb-6" title="Kemampuan penjual ditangguhkan">
+            <p>{{ $sellerSuspension?->subject_message ?? 'Profil penjual sedang dibatasi sementara.' }}</p>
+            <p class="mt-1 text-sm">Anda tetap dapat memperbaiki produk dan menyimpan draft. Penerbitan, pengaktifan kembali, perpanjangan, kontak publik, dan pengajuan merchant belum tersedia.</p>
         </x-ui.alert>
     @endif
 
@@ -42,7 +50,9 @@
     </dl>
 
     <div class="mt-6 flex flex-wrap gap-3 border-b border-border pb-6">
-        @if ($isVerifiedMerchant)
+        @if ($profile->operational_status === SellerOperationalStatus::Suspended)
+            <x-ui.badge variant="danger">Penjual ditangguhkan</x-ui.badge>
+        @elseif ($isVerifiedMerchant)
             <x-ui.badge variant="success">Merchant terverifikasi</x-ui.badge>
         @elseif ($profile->verification_status === SellerVerificationStatus::Pending)
             <x-ui.badge>Verifikasi sedang diproses</x-ui.badge>

@@ -166,6 +166,7 @@ Sumber identitas autentikasi. Penjual tidak dibuat sebagai role baru; kemampuan 
 | phone | varchar(20) | nullable, unique | Nomor E.164 untuk login/notifikasi, bukan otomatis nomor publik. |
 | password | varchar(255) | wajib | Hash kata sandi Laravel. |
 | role | varchar(20) | default member | member atau admin; status penjual berada di seller_profiles. |
+| admin_level | varchar(20) | nullable, indexed | Capability admin: moderator atau super_admin; wajib null untuk member. Admin lama di-backfill ke super_admin agar akses operasional tidak terputus. |
 | status | varchar(20) | default active | active, suspended, blocked. |
 | email_verified_at | timestamp | nullable | Waktu verifikasi email. |
 | phone_verified_at | timestamp | nullable | Waktu verifikasi nomor telepon. |
@@ -242,6 +243,7 @@ Profil publik penjual pribadi atau merchant, termasuk lokasi, nomor WhatsApp, ba
 | address_text | varchar(255) | nullable | Petunjuk alamat; hindari alamat rumah terlalu rinci di ruang publik. |
 | latitude / longitude | decimal(10,7) | nullable | Koordinat opsional untuk pengembangan pencarian terdekat. |
 | verification_status | varchar(20) | default unverified | unverified, pending, verified, rejected. |
+| operational_status | varchar(20) | default active, indexed | Status kemampuan menjual: active atau suspended; terpisah dari status akun dan verifikasi merchant. |
 | verified_by / verified_at | FK + timestamp | nullable | Admin dan waktu verifikasi manual. |
 | rating_average | decimal(3,2) | default 0 | Cache rata-rata rating yang terlihat publik. |
 | rating_count | int unsigned | default 0 | Jumlah rating yang terlihat publik. |
@@ -476,13 +478,19 @@ Audit tindakan admin terhadap merchant, listing, rating, dan laporan.
 | action | varchar(40) | wajib | verify, reject, suspend, restore, hide_review, resolve_report, dan lain-lain. |
 | product_id | bigint unsigned | FK, nullable | Target produk bila relevan. |
 | seller_profile_id | bigint unsigned | FK, nullable | Target penjual bila relevan. |
+| user_id | bigint unsigned | FK, nullable | Target akun bila relevan pada fase administrasi akun. |
 | report_id | bigint unsigned | FK, nullable | Laporan sumber tindakan bila ada. |
 | verification_request_id | bigint unsigned | FK, nullable | Pengajuan merchant yang menjadi konteks tindakan. |
 | note | varchar(600) | wajib | Alasan tindakan admin. |
+| reason_code | varchar(50) | nullable, indexed | Kategori alasan canonical untuk tindakan Phase 9; nullable agar histori Phase 8 tetap valid. |
+| subject_message | varchar(600) | nullable | Pesan aman untuk subjek tindakan, terpisah dari catatan internal. |
+| reverses_moderation_action_id | bigint unsigned | FK self, nullable, unique | Menunjuk tepat satu tindakan yang dibalik tanpa mengubah histori lama. |
 | metadata | json | nullable | Snapshot status lama/baru atau konteks tambahan. |
 | created_at | timestamp | wajib | Log append-only. |
 
 `moderation_actions` bersifat append-only pada application layer: record yang sudah dibuat tidak dapat diubah atau dihapus. State akhir ditentukan sebelum record audit ditulis sehingga metadata before/after disimpan sekali.
+
+Moderasi produk umum dan moderasi terkait laporan memakai ledger yang sama tetapi tetap memiliki action berbeda. Pemulihan hanya membersihkan proyeksi `moderation_status=suspended` bila tidak ada penangguhan umum atau berbasis laporan lain yang masih aktif. Penangguhan seller mengubah `seller_profiles.operational_status` saja dan tidak mengubah lifecycle maupun moderation state produk secara massal.
 
 # 8. Lifecycle dan Aturan Bisnis
 

@@ -13,6 +13,11 @@
 
 <x-layouts.app title="Pengajuan merchant" robots="noindex, nofollow">
     <div class="mx-auto w-full max-w-3xl">
+        @if ($seller->operational_status === App\Enums\SellerOperationalStatus::Suspended)
+            <x-ui.alert variant="warning" class="mb-6" title="Verifikasi merchant belum tersedia">
+                Pengajuan dan pengiriman ulang verifikasi merchant tidak tersedia selama profil penjual ditangguhkan.
+            </x-ui.alert>
+        @endif
         <x-ui.section-heading description="Ajukan data usaha dan bukti pendukung untuk pemeriksaan manual.">
             @if ($isRevision)
                 Perbaiki pengajuan merchant
@@ -79,7 +84,7 @@
             </section>
         @endif
 
-        @if ($maySubmit || $isRevision)
+        @if (($maySubmit || $isRevision) && $seller->operational_status === App\Enums\SellerOperationalStatus::Active)
             <x-ui.form-errors :bag="$errors" class="mt-6" />
 
             <form method="POST" action="{{ $isRevision ? route('seller.merchant-verification.update') : route('seller.merchant-verification.store') }}" enctype="multipart/form-data" class="mt-7 space-y-6">

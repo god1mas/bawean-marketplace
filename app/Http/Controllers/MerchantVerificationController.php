@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SellerOperationalStatus;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
 use App\Enums\VerificationEvidenceType;
@@ -42,7 +43,8 @@ class MerchantVerificationController extends Controller
             'seller' => $seller,
             'verificationRequest' => $verificationRequest,
             'evidenceTypes' => VerificationEvidenceType::cases(),
-            'maySubmit' => $verificationRequest === null
+            'maySubmit' => $seller->operational_status === SellerOperationalStatus::Active
+                && $verificationRequest === null
                 && ! ($seller->seller_type === SellerType::Merchant
                 && $seller->verification_status === SellerVerificationStatus::Verified)
                 && $seller->verification_status === SellerVerificationStatus::Unverified,

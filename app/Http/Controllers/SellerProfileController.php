@@ -47,6 +47,11 @@ class SellerProfileController extends Controller
                         ->whereIn('action', [
                             ModerationAction::REPORT_PRODUCT_SUSPENDED,
                             ModerationAction::REPORT_PRODUCT_RESTORED,
+                            ModerationAction::PRODUCT_SUSPENDED,
+                            ModerationAction::PRODUCT_RESTORED,
+                            ModerationAction::PRODUCT_REVISION_REQUIRED,
+                            ModerationAction::PRODUCT_REJECTED,
+                            ModerationAction::PRODUCT_REOPENED,
                         ])
                         ->orderBy('id'),
                 ])
@@ -57,7 +62,15 @@ class SellerProfileController extends Controller
                 fn (Product $product) => $product->setAttribute('seller_actions', $lifecycle->availableActions($product)),
             );
 
-            return view('seller.dashboard', compact('profile', 'counts', 'recentProducts'));
+            $sellerSuspension = $profile->moderationActions()
+                ->where('action', ModerationAction::SELLER_SUSPENDED)
+                ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                    ->from('moderation_actions as reversals')
+                    ->whereColumn('reversals.reverses_moderation_action_id', 'moderation_actions.id'))
+                ->latest('id')
+                ->first();
+
+            return view('seller.dashboard', compact('profile', 'counts', 'recentProducts', 'sellerSuspension'));
         }
 
         return view('seller.profile', compact('profile'));

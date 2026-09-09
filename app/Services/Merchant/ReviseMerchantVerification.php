@@ -2,6 +2,7 @@
 
 namespace App\Services\Merchant;
 
+use App\Enums\SellerOperationalStatus;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
 use App\Enums\VerificationEvidenceType;
@@ -125,7 +126,9 @@ class ReviseMerchantVerification
     {
         $seller = $user->sellerProfile()->lockForUpdate()->first();
 
-        if ($seller === null || $seller->trashed() || $seller->seller_type !== SellerType::Personal
+        if ($seller === null || $seller->trashed()
+            || $seller->operational_status !== SellerOperationalStatus::Active
+            || $seller->seller_type !== SellerType::Personal
             || $seller->verification_status !== SellerVerificationStatus::Pending) {
             throw ValidationException::withMessages([
                 'revision' => 'Profil penjual tidak memenuhi syarat untuk memperbaiki pengajuan ini.',

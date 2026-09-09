@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\AdminLevel;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\Product;
@@ -59,7 +60,18 @@ class AppServiceProvider extends ServiceProvider
 
             return $user !== null && ! $user->trashed()
                 && $user->status === UserStatus::Active
-                && $user->role === UserRole::Admin;
+                && $user->role === UserRole::Admin
+                && $user->admin_level instanceof AdminLevel;
+        });
+
+        Gate::define('moderate-platform', fn (User $user): bool => Gate::forUser($user)->allows('access-admin'));
+        Gate::define('access-super-admin', function (User $user): bool {
+            $user = $user->fresh();
+
+            return $user !== null && ! $user->trashed()
+                && $user->status === UserStatus::Active
+                && $user->role === UserRole::Admin
+                && $user->admin_level === AdminLevel::SuperAdmin;
         });
 
         RateLimiter::for('login', function (Request $request): array {

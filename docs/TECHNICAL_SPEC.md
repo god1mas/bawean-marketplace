@@ -1176,6 +1176,10 @@ Trust decisions that require audit must persist actor, target, action, reason, t
 
 `moderation_actions` should remain append-only at application level.
 
+Phase 9.1–9.3 menambahkan capability `admin_level` (`moderator`, `super_admin`) di bawah role autentikasi `admin`; gate `moderate-platform` menerima keduanya hanya untuk akun aktif. Tindakan produk dan seller memakai Form Request, Gate server-side, transaksi, `lockForUpdate`, dan satu record audit untuk setiap transisi efektif. `reason_code`, `subject_message`, dan catatan internal dipisahkan; reversal menunjuk record awal melalui `reverses_moderation_action_id`.
+
+`seller_profiles.operational_status` menjadi boundary kemampuan menjual. Query publik mensyaratkan seller aktif, sedangkan policy/service menolak publish, reactivate, renew, serta submit/resubmit verifikasi merchant saat seller suspended. Produk tidak diubah massal. Ledger suspension menghitung penangguhan umum dan report-linked secara independen sehingga satu restore tidak dapat menghapus enforcement lain yang masih aktif.
+
 ---
 
 ## 25. Rate Limiting

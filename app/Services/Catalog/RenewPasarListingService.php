@@ -5,6 +5,7 @@ namespace App\Services\Catalog;
 use App\Enums\ProductListingSpace;
 use App\Enums\ProductModerationStatus;
 use App\Enums\ProductStatus;
+use App\Enums\SellerOperationalStatus;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,8 @@ class RenewPasarListingService
 
     public function canRenew(Product $product): bool
     {
-        if ($product->listing_space !== ProductListingSpace::Pasar
+        if ($product->sellerProfile()->where('operational_status', SellerOperationalStatus::Suspended)->exists()
+            || $product->listing_space !== ProductListingSpace::Pasar
             || $product->moderation_status !== ProductModerationStatus::None
             || in_array($product->status, [ProductStatus::Sold, ProductStatus::Archived], true)) {
             return false;

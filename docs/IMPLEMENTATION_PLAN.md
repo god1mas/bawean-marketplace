@@ -1466,7 +1466,7 @@ planning checkpoint.
 
 ## 13.1 Phase 9.1 — Admin permission tier, audit/schema foundation, and minimal dashboard
 
-**Status:** `READY`
+**Status:** `COMPLETE`
 
 Introduce moderator/super-admin capability separation beneath the existing
 `admin` authentication role, extend the append-only audit foundation for Phase 9
@@ -1483,7 +1483,7 @@ started by this plan update.
 
 ## 13.2 Phase 9.2 — General product moderation
 
-**Status:** `READY`
+**Status:** `COMPLETE`
 
 Implement independent product search/review and canonical transitions for
 revision required, suspension, restoration, rejection, and admin reopen. Keep
@@ -1499,7 +1499,7 @@ unsafe restore.
 
 ## 13.3 Phase 9.3 — Seller moderation
 
-**Status:** `READY`
+**Status:** `COMPLETE`
 
 Add the distinct seller operational state and manual suspend/restore workflow.
 A suspended seller keeps buyer and private remediation access but cannot publish,

@@ -93,17 +93,18 @@ class Product extends Model
                 ])
                 ->get();
 
-        $restorations = $actions
-            ->where('action', ModerationAction::REPORT_PRODUCT_RESTORED)
-            ->groupBy('report_id');
+        $restorations = $actions->where('action', ModerationAction::REPORT_PRODUCT_RESTORED);
 
         return $actions
             ->where('action', ModerationAction::REPORT_PRODUCT_SUSPENDED)
             ->when($reportId !== null, fn ($items) => $items->where('report_id', $reportId))
             ->sortByDesc('id')
-            ->first(fn (ModerationAction $suspension): bool => ! $restorations
-                ->get($suspension->report_id, collect())
-                ->contains(fn (ModerationAction $restoration): bool => $restoration->id > $suspension->id));
+            ->first(fn (ModerationAction $suspension): bool => ! $restorations->contains(
+                fn (ModerationAction $restoration): bool => $restoration->reverses_moderation_action_id === $suspension->id
+                    || ($restoration->reverses_moderation_action_id === null
+                        && $restoration->report_id === $suspension->report_id
+                        && $restoration->id > $suspension->id),
+            ));
     }
 
     protected function casts(): array

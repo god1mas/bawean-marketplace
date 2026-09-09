@@ -958,7 +958,7 @@ Notify relevant user
 
 A report count alone must not automatically ban a seller.
 
-General product moderation, permanent rejection/punitive archive, seller or account suspension, account bans, policy-specific enforcement, and the general `/admin` dashboard remain Phase 9 scope.
+General product moderation dan seller suspension tersedia pada Phase 9.1–9.3 melalui `/admin`, dengan reason code, pesan aman untuk subjek, catatan internal terpisah, row lock, dan audit append-only. Produk `revision_required` dapat diperbaiki lalu dikirim ulang menjadi `pending_review`; produk `rejected` hanya dapat dibuka kembali admin menjadi `revision_required`. Penangguhan seller memutus visibilitas publik dan kemampuan publish/reactivate/renew serta pengajuan merchant, tanpa mengubah record produk. Account suspension/ban, merchant revocation, appeal, dan policy-specific enforcement tetap scope Phase 9.4+.
 
 ---
 

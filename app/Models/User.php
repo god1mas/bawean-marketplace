@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AdminLevel;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
@@ -61,6 +62,16 @@ class User extends Authenticatable
         return $this->hasMany(ModerationAction::class, 'admin_user_id');
     }
 
+    public function isAdminOperator(): bool
+    {
+        return $this->role === UserRole::Admin && $this->admin_level instanceof AdminLevel;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === UserRole::Admin && $this->admin_level === AdminLevel::SuperAdmin;
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -70,6 +81,7 @@ class User extends Authenticatable
     {
         return [
             'role' => UserRole::class,
+            'admin_level' => AdminLevel::class,
             'status' => UserStatus::class,
             'phone_verified_at' => 'datetime',
             'email_verified_at' => 'datetime',

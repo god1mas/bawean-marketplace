@@ -16,6 +16,7 @@ use App\Models\SellerProfile;
 use App\Services\Catalog\CreateProductService;
 use App\Services\Catalog\ProductLifecycleService;
 use App\Services\Catalog\UpdateProductService;
+use App\Services\TrustSafety\GeneralProductModerationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -45,6 +46,11 @@ class SellerProductController extends Controller
                     ->whereIn('action', [
                         ModerationAction::REPORT_PRODUCT_SUSPENDED,
                         ModerationAction::REPORT_PRODUCT_RESTORED,
+                        ModerationAction::PRODUCT_SUSPENDED,
+                        ModerationAction::PRODUCT_RESTORED,
+                        ModerationAction::PRODUCT_REVISION_REQUIRED,
+                        ModerationAction::PRODUCT_REJECTED,
+                        ModerationAction::PRODUCT_REOPENED,
                     ])
                     ->orderBy('id'),
             ])
@@ -146,6 +152,13 @@ class SellerProductController extends Controller
         }
 
         return redirect()->route('seller.products.edit', $updated)->with('status', 'Perubahan produk berhasil disimpan.');
+    }
+
+    public function resubmit(Request $request, Product $product, GeneralProductModerationService $moderation): RedirectResponse
+    {
+        $moderation->resubmit($product, $request->user());
+
+        return to_route('seller.products.index')->with('status', 'Produk dikirim ulang untuk diperiksa.');
     }
 
     private function seller(Request $request): ?SellerProfile

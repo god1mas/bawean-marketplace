@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ModerationReasonCode;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +20,24 @@ class ModerationAction extends Model
     public const REPORT_PRODUCT_SUSPENDED = 'report_product_suspended';
 
     public const REPORT_PRODUCT_RESTORED = 'report_product_restored';
+
+    public const PRODUCT_REVISION_REQUIRED = 'product_revision_required';
+
+    public const PRODUCT_REVIEW_STARTED = 'product_review_started';
+
+    public const PRODUCT_REVIEW_CLEARED = 'product_review_cleared';
+
+    public const PRODUCT_SUSPENDED = 'product_suspended';
+
+    public const PRODUCT_RESTORED = 'product_restored';
+
+    public const PRODUCT_REJECTED = 'product_rejected';
+
+    public const PRODUCT_REOPENED = 'product_reopened';
+
+    public const SELLER_SUSPENDED = 'seller_suspended';
+
+    public const SELLER_RESTORED = 'seller_restored';
 
     public const MERCHANT_REVIEW_STARTED = 'merchant_review_started';
 
@@ -61,14 +80,32 @@ class ModerationAction extends Model
         return $this->belongsTo(SellerProfile::class);
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function report(): BelongsTo
     {
         return $this->belongsTo(Report::class);
     }
 
+    public function reversedAction(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reverses_moderation_action_id');
+    }
+
+    public function hasExactlyOnePrimaryTarget(): bool
+    {
+        return collect([$this->product_id, $this->seller_profile_id, $this->user_id])
+            ->filter(fn ($id) => $id !== null)
+            ->count() === 1;
+    }
+
     protected function casts(): array
     {
         return [
+            'reason_code' => ModerationReasonCode::class,
             'metadata' => 'array',
         ];
     }

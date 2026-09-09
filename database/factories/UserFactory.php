@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AdminLevel;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\User;
@@ -19,6 +20,15 @@ class UserFactory extends Factory
      */
     protected static ?string $password;
 
+    public function configure(): static
+    {
+        return $this->afterMaking(function (User $user): void {
+            if ($user->role === UserRole::Admin && $user->admin_level === null) {
+                $user->admin_level = AdminLevel::SuperAdmin;
+            }
+        });
+    }
+
     /**
      * Define the model's default state.
      *
@@ -35,6 +45,7 @@ class UserFactory extends Factory
             'phone' => '+447700900'.str_pad((string) fake()->unique()->numberBetween(0, 999), 3, '0', STR_PAD_LEFT),
             'email' => fake()->unique()->userName().'@example.test',
             'role' => UserRole::Member,
+            'admin_level' => null,
             'status' => UserStatus::Active,
             'phone_verified_at' => null,
             'email_verified_at' => null,
@@ -53,6 +64,22 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'phone_verified_at' => null,
             'email_verified_at' => null,
+        ]);
+    }
+
+    public function moderator(): static
+    {
+        return $this->state(fn () => [
+            'role' => UserRole::Admin,
+            'admin_level' => AdminLevel::Moderator,
+        ]);
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->state(fn () => [
+            'role' => UserRole::Admin,
+            'admin_level' => AdminLevel::SuperAdmin,
         ]);
     }
 }

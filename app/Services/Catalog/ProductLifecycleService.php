@@ -5,6 +5,7 @@ namespace App\Services\Catalog;
 use App\Enums\ProductListingSpace;
 use App\Enums\ProductModerationStatus;
 use App\Enums\ProductStatus;
+use App\Enums\SellerOperationalStatus;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ class ProductLifecycleService
     public function reactivate(Product $product, User $actor): Product
     {
         return DB::transaction(function () use ($product, $actor): Product {
-            $product = $this->lockedAuthorized($product, $actor, 'update');
+            $product = $this->lockedAuthorized($product, $actor, 'reactivate');
             if ($product->status === ProductStatus::Active) {
                 return $product;
             }
@@ -80,9 +81,14 @@ class ProductLifecycleService
     /** @return array<int, string> */
     public function availableActions(Product $product): array
     {
-        $actions = ['edit'];
+        $actions = $product->moderation_status === ProductModerationStatus::Rejected ? [] : ['edit'];
 
         if ($product->moderation_status !== ProductModerationStatus::None) {
+            if ($product->moderation_status === ProductModerationStatus::RevisionRequired
+                && $product->sellerProfile()->where('operational_status', SellerOperationalStatus::Active)->exists()) {
+                $actions[] = 'resubmit';
+            }
+
             return $actions;
         }
 
@@ -107,6 +113,10 @@ class ProductLifecycleService
         }
         if ($product->status === ProductStatus::Expired && $this->renewal->canRenew($product)) {
             $actions[] = 'renew';
+        }
+
+        if ($product->sellerProfile()->where('operational_status', SellerOperationalStatus::Suspended)->exists()) {
+            $actions = array_values(array_diff($actions, ['publish', 'reactivate', 'renew']));
         }
 
         return array_values(array_unique($actions));

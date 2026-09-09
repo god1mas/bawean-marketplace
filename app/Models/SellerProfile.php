@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SellerOperationalStatus;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -25,6 +26,7 @@ class SellerProfile extends Model
     protected $attributes = [
         'seller_type' => SellerType::Personal->value,
         'verification_status' => SellerVerificationStatus::Unverified->value,
+        'operational_status' => SellerOperationalStatus::Active->value,
         'rating_average' => 0,
         'rating_count' => 0,
     ];
@@ -74,6 +76,7 @@ class SellerProfile extends Model
         return [
             'seller_type' => SellerType::class,
             'verification_status' => SellerVerificationStatus::class,
+            'operational_status' => SellerOperationalStatus::class,
             'verified_at' => 'datetime',
             'rating_average' => 'decimal:2',
             'rating_count' => 'integer',

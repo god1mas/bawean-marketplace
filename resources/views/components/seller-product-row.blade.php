@@ -29,6 +29,10 @@
     $image = $product->primaryImage;
     $imageUrl = $image ? Storage::disk($image->disk)->url($image->path) : null;
     $actions = $product->getAttribute('seller_actions') ?? ['edit'];
+    $sellerMessage = $product->moderationActions
+        ->whereNotNull('subject_message')
+        ->sortByDesc('id')
+        ->first()?->subject_message;
     $reportSuspension = $product->activeReportSuspensionAction();
 @endphp
 
@@ -67,10 +71,10 @@
             @endif
         </dl>
 
-        @if ($product->moderation_status === ProductModerationStatus::Suspended && $reportSuspension)
+        @if ($product->moderation_status !== ProductModerationStatus::None && ($sellerMessage || $reportSuspension))
             <x-ui.alert variant="warning" class="mt-4">
-                <p class="font-semibold">Produk sementara tidak tersedia karena peninjauan laporan.</p>
-                <p class="mt-1 break-words">{{ $reportSuspension->note }}</p>
+                <p class="font-semibold">Produk memerlukan perhatian.</p>
+                <p class="mt-1 break-words">{{ $sellerMessage ?? $reportSuspension->note }}</p>
                 <p class="mt-1 text-sm">Anda tetap dapat memperbaiki informasi produk. Penerbitan, pengaktifan kembali, dan perpanjangan belum tersedia selama penangguhan.</p>
             </x-ui.alert>
         @endif
@@ -81,6 +85,12 @@
             @endif
             @if (in_array('edit', $actions, true))
                 <x-ui.action-link href="{{ route('seller.products.edit', $product) }}">Edit</x-ui.action-link>
+            @endif
+            @if (in_array('resubmit', $actions, true))
+                <form method="POST" action="{{ route('seller.products.resubmit', $product) }}" onsubmit="return confirm('Kirim ulang produk ini untuk diperiksa?')">
+                    @csrf @method('PATCH')
+                    <x-ui.button type="submit" variant="primary">Kirim ulang</x-ui.button>
+                </form>
             @endif
             @foreach ([
                 'publish' => ['seller.products.publish', 'Terbitkan', null],

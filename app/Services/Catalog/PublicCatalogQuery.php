@@ -7,6 +7,7 @@ use App\Enums\CategoryMarketplaceScope;
 use App\Enums\ProductListingSpace;
 use App\Enums\ProductModerationStatus;
 use App\Enums\ProductStatus;
+use App\Enums\SellerOperationalStatus;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
 use App\Enums\UserStatus;
@@ -90,6 +91,8 @@ class PublicCatalogQuery
             ])
             ->where('status', ProductStatus::Active)
             ->where('moderation_status', ProductModerationStatus::None)
+            ->whereHas('sellerProfile', fn (Builder $query) => $query
+                ->where('operational_status', SellerOperationalStatus::Active))
             ->whereHas('sellerProfile.user', fn (Builder $query) => $query
                 ->where('status', UserStatus::Active))
             ->with([
@@ -167,6 +170,8 @@ class PublicCatalogQuery
             ])
             ->whereIn('status', [ProductStatus::Active, ProductStatus::OutOfStock, ProductStatus::Sold])
             ->where('moderation_status', ProductModerationStatus::None)
+            ->whereHas('sellerProfile', fn (Builder $query) => $query
+                ->where('operational_status', SellerOperationalStatus::Active))
             ->whereHas('sellerProfile.user', fn (Builder $query) => $query->where('status', UserStatus::Active))
             ->where(function (Builder $query): void {
                 $query->where(function (Builder $query): void {
@@ -230,6 +235,7 @@ class PublicCatalogQuery
                 'rating_average',
                 'rating_count',
             ])
+            ->where('operational_status', SellerOperationalStatus::Active)
             ->whereHas('user', fn (Builder $query) => $query->where('status', UserStatus::Active))
             ->where('slug', $slug)
             ->firstOrFail();

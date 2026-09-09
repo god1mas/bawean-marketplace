@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\MerchantVerificationController as AdminMerchantVerificationController;
+use App\Http\Controllers\Admin\ProductModerationController as AdminProductModerationController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\SellerModerationController as AdminSellerModerationController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\MerchantVerificationController;
 use App\Http\Controllers\PasswordRecoveryController;
@@ -90,9 +93,25 @@ Route::middleware(['auth', 'auth.active'])->group(function () {
         ->whereNumber('product')->name('seller.products.archive');
     Route::post('/seller/produk/{product}/perpanjang', [SellerProductLifecycleController::class, 'renew'])
         ->whereNumber('product')->name('seller.products.renew');
+    Route::patch('/seller/produk/{product}/kirim-ulang', [SellerProductController::class, 'resubmit'])
+        ->whereNumber('product')->name('seller.products.resubmit');
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.active', 'can:access-admin'])->group(function () {
+    Route::get('/', AdminDashboardController::class)->name('dashboard');
+    Route::get('/produk', [AdminProductModerationController::class, 'index'])->name('products.index');
+    Route::get('/produk/{product}', [AdminProductModerationController::class, 'show'])->whereNumber('product')->name('products.show');
+    Route::patch('/produk/{product}/tinjau', [AdminProductModerationController::class, 'review'])->whereNumber('product')->name('products.review');
+    Route::patch('/produk/{product}/minta-revisi', [AdminProductModerationController::class, 'revision'])->whereNumber('product')->name('products.revision');
+    Route::patch('/produk/{product}/bersihkan-moderasi', [AdminProductModerationController::class, 'clear'])->whereNumber('product')->name('products.clear');
+    Route::patch('/produk/{product}/tangguhkan', [AdminProductModerationController::class, 'suspend'])->whereNumber('product')->name('products.suspend');
+    Route::patch('/produk/{product}/pulihkan', [AdminProductModerationController::class, 'restore'])->whereNumber('product')->name('products.restore');
+    Route::patch('/produk/{product}/tolak', [AdminProductModerationController::class, 'reject'])->whereNumber('product')->name('products.reject');
+    Route::patch('/produk/{product}/buka-kembali', [AdminProductModerationController::class, 'reopen'])->whereNumber('product')->name('products.reopen');
+    Route::get('/penjual', [AdminSellerModerationController::class, 'index'])->name('sellers.index');
+    Route::get('/penjual/{seller}', [AdminSellerModerationController::class, 'show'])->whereNumber('seller')->name('sellers.show');
+    Route::patch('/penjual/{seller}/tangguhkan', [AdminSellerModerationController::class, 'suspend'])->whereNumber('seller')->name('sellers.suspend');
+    Route::patch('/penjual/{seller}/pulihkan', [AdminSellerModerationController::class, 'restore'])->whereNumber('seller')->name('sellers.restore');
     Route::get('/verifikasi', [AdminMerchantVerificationController::class, 'index'])
         ->name('verifications.index');
     Route::get('/verifikasi/bukti/{evidence}', [AdminMerchantVerificationController::class, 'evidence'])

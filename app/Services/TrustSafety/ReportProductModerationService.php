@@ -9,13 +9,14 @@ use App\Models\ModerationAction;
 use App\Models\Product;
 use App\Models\Report;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class ReportProductModerationService
 {
+    public function __construct(private ProductSuspensionLedger $suspensions) {}
+
     public function suspend(Report $report, User $admin, string $sellerMessage): Product
     {
         Gate::forUser($admin)->authorize('access-admin');
@@ -31,13 +32,6 @@ class ReportProductModerationService
 
             if ($this->wasSuspended($product, $report)) {
                 return $product;
-            }
-
-            if ($product->moderation_status === ProductModerationStatus::Suspended
-                && ! $this->hasActiveReportSuspension($product)) {
-                throw ValidationException::withMessages([
-                    'product_action' => 'Produk ditangguhkan oleh kondisi moderasi lain.',
-                ]);
             }
 
             if (! in_array($product->moderation_status, [ProductModerationStatus::None, ProductModerationStatus::Suspended], true)) {
@@ -96,9 +90,7 @@ class ReportProductModerationService
                 ]);
             }
 
-            $hasOtherActiveSuspension = $this->activeSuspensions($product)
-                ->where('report_id', '!=', $report->id)
-                ->exists();
+            $hasOtherActiveSuspension = $this->suspensions->hasOther($product, $suspension->getKey());
             $after = $hasOtherActiveSuspension
                 ? ProductModerationStatus::Suspended
                 : ProductModerationStatus::None;
@@ -116,6 +108,7 @@ class ReportProductModerationService
                 trim($note),
                 ProductModerationStatus::Suspended,
                 $after,
+                $suspension,
             );
 
             return $product->refresh();
@@ -144,29 +137,7 @@ class ReportProductModerationService
 
     private function suspensionFor(Product $product, Report $report): ?ModerationAction
     {
-        return $this->activeSuspensions($product)
-            ->where('report_id', $report->id)
-            ->first();
-    }
-
-    private function hasActiveReportSuspension(Product $product): bool
-    {
-        return $this->activeSuspensions($product)->exists();
-    }
-
-    private function activeSuspensions(Product $product): Builder
-    {
-        return ModerationAction::query()
-            ->where('moderation_actions.product_id', $product->id)
-            ->where('moderation_actions.action', ModerationAction::REPORT_PRODUCT_SUSPENDED)
-            ->whereNotExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('moderation_actions as restorations')
-                    ->whereColumn('restorations.product_id', 'moderation_actions.product_id')
-                    ->whereColumn('restorations.report_id', 'moderation_actions.report_id')
-                    ->where('restorations.action', ModerationAction::REPORT_PRODUCT_RESTORED)
-                    ->whereColumn('restorations.id', '>', 'moderation_actions.id');
-            });
+        return $this->suspensions->activeForReport($product, $report->getKey());
     }
 
     private function wasRestored(Product $product, Report $report): bool
@@ -195,6 +166,7 @@ class ReportProductModerationService
         string $note,
         ProductModerationStatus $before,
         ProductModerationStatus $after,
+        ?ModerationAction $reverses = null,
     ): void {
         $action = new ModerationAction;
         $action->forceFill([
@@ -211,6 +183,9 @@ class ReportProductModerationService
         $action->admin()->associate($admin);
         $action->report()->associate($report);
         $action->product()->associate($product);
+        if ($reverses !== null) {
+            $action->reversedAction()->associate($reverses);
+        }
         $action->save();
     }
 }

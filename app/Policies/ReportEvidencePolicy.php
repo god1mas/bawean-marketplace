@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\ReportEvidence;
 use App\Models\User;
@@ -17,7 +16,7 @@ class ReportEvidencePolicy
             return false;
         }
 
-        if ($user->role === UserRole::Admin) {
+        if ($user->isAdminOperator()) {
             return true;
         }
 

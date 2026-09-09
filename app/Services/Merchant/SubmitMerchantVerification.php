@@ -2,6 +2,7 @@
 
 namespace App\Services\Merchant;
 
+use App\Enums\SellerOperationalStatus;
 use App\Enums\SellerType;
 use App\Enums\SellerVerificationStatus;
 use App\Enums\VerificationEvidenceType;
@@ -35,6 +36,12 @@ class SubmitMerchantVerification
                 if ($seller === null || $seller->trashed()) {
                     throw ValidationException::withMessages([
                         'business_name' => 'Aktifkan profil penjual sebelum mengajukan verifikasi merchant.',
+                    ]);
+                }
+
+                if ($seller->operational_status !== SellerOperationalStatus::Active) {
+                    throw ValidationException::withMessages([
+                        'business_name' => 'Verifikasi merchant tidak tersedia selama profil penjual ditangguhkan.',
                     ]);
                 }
 
