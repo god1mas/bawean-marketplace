@@ -1168,6 +1168,46 @@ requests or change verification state directly.
 
 ---
 
+### DEC-051 — Phase 10 is final product integration and manual E2E QA
+
+**Status:** `LOCKED`
+**Date:** 10 September 2026
+**Owner:** Product Owner / QA
+
+Phase 10 is renamed and re-scoped from the historical “P1 Engagement” planning
+label to **Final Product Integration & Manual E2E QA** with these subphases:
+
+```text
+10.0  QA Plan & Test Matrix
+10.0A Scope Reconciliation
+10.1  Guest & Public Marketplace Flow
+10.2  Member / Buyer Flow
+10.3  Personal Seller Flow
+10.4  Merchant Flow
+10.5  Moderator & Super Admin Flow
+10.6  Moderation + Appeal E2E
+10.7  Responsive & Accessibility Manual QA
+10.8  UX/UI Polish & Integration Fixes
+10.9  Final Regression
+10.10 Phase 10 Closure
+```
+
+Phase 10 validates implemented behavior and permits only fixes proven by QA. It
+does not authorize missing features, production infrastructure, or backlog work.
+Favorites and reviews from the historical P1 Engagement section were delivered
+earlier. Rating recalculation, seller analytics, and other remaining P1 items
+return to the unassigned backlog and require explicit future scheduling.
+
+**Reason:** The Product Owner requires an integrated manual product pass before
+more feature work. Keeping the historical label would make the QA boundary
+ambiguous.
+
+**Consequences:** Phase 10.1 may start against `docs/QA_PLAN.md`. A Phase 10 QA
+closure is not a public-release approval and cannot waive genuine v1 gaps or
+production blockers recorded by the scope reconciliation.
+
+---
+
 ## 4. Clarifications and Document Conflicts
 
 ### CONFLICT-001 — Reporting login requirement vs guest reporting

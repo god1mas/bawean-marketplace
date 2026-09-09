@@ -1602,13 +1602,46 @@ Phase 9 implementation scope.
 
 ---
 
-# 14. Phase 10 — P1 Engagement
+# 14. Phase 10 — Final Product Integration & Manual E2E QA
 
-**Goal:** add non-P0 engagement only after core flows are stable.
+**Goal:** validate the implemented application as one integrated product before
+additional feature or production-readiness work. See DEC-051 and
+`docs/QA_PLAN.md`.
 
-## 14.1 Favorites
+## 14.0 Phase 10.0–10.0A — QA plan and scope reconciliation
+
+**Status:** `COMPLETE`
+
+The role-based 100-case QA matrix is prepared and the historical Phase 10 label
+is reconciled. Missing v1 requirements and production blockers remain explicit;
+they are not treated as implemented or silently waived.
+
+### Phase 10.0B — Railway staging deployment preparation
+
+**Status:** `COMPLETE` (configuration prepared; deployment not executed)
+
+The Railpack, MySQL, persistent storage, scheduler, environment, migration, and
+rollback runbook is documented in `docs/STAGING_DEPLOYMENT.md`. Phase 10.1 starts
+only after its staging smoke gate has been executed successfully.
+
+## 14.1 Phase 10.1–10.10 — Manual QA execution and closure
 
 **Status:** `READY`
+
+Execute guest, buyer, personal seller, merchant, moderator/super-admin,
+moderation/appeal, responsive/accessibility, integration-fix, final regression,
+and closure stages in the order defined by `docs/QA_PLAN.md`. Missing features
+require separate scope authorization.
+
+## Historical P1 Engagement disposition
+
+The entries below retain their historical planning record but are not Phase 10
+execution scope under DEC-051. Favorites and reviews were delivered earlier;
+remaining items require explicit future scheduling.
+
+### Historical: Favorites
+
+**Status:** `COMPLETE` (delivered before Phase 10 scope reconciliation)
 
 Migration:
 
@@ -1624,9 +1657,9 @@ UI:
 
 ---
 
-## 14.2 Reviews / rating
+### Historical: Reviews / rating
 
-**Status:** `READY-P1`
+**Status:** `COMPLETE` (delivered before Phase 10 scope reconciliation)
 
 Locked model:
 
@@ -1654,9 +1687,9 @@ Behavior:
 
 ---
 
-## 14.3 Rating recalculation
+### Historical: Rating recalculation
 
-**Status:** `READY-P1`
+**Status:** `DEFERRED` (future scheduling required)
 
 Command:
 
@@ -1666,9 +1699,9 @@ ratings:recalculate
 
 ---
 
-## 14.4 Basic seller analytics
+### Historical: Basic seller analytics
 
-**Status:** `READY-P1`
+**Status:** `DEFERRED` (future scheduling required)
 
 Aggregate only:
 

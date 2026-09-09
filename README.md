@@ -174,6 +174,10 @@ Hosting/domain, storage produksi, OTP, MFA admin, notifikasi, CI, analytics,
 monitoring, kebijakan legal, dokumen merchant, dan operator tetap mengikuti status
 PENDING pada Decision Log. Setup lokal tidak menetapkan keputusan tersebut.
 
+Persiapan staging Railway dan daftar variabel, volume, migration, scheduler,
+rollback, serta smoke gate tersedia di `docs/STAGING_DEPLOYMENT.md`. Dokumen itu
+belum menyatakan bahwa deployment staging sudah dilakukan.
+
 ## Struktur aplikasi
 
 ```text
