@@ -135,6 +135,12 @@ private evidence without moving private files beneath the web root. Run/verify
 `php artisan storage:link` after the first start; Railpack normally creates it.
 The only public symlink must remain `public/storage → storage/app/public`.
 
+Blade's compiled path is explicitly configured as the portable
+`storage/framework/views` location. Its tracked `.gitignore` preserves the
+directory in clean builds, while the configured path remains valid if a new
+volume must create the directory during startup. Laravel configuration does not
+embed Railway's `/app` absolute path.
+
 A volume can attach to one service replica and causes a brief redeploy downtime.
 That tradeoff is acceptable for this small staging environment. Keep one web
 replica; do not horizontally scale local file storage.
