@@ -1113,6 +1113,34 @@ alerts, and final legal policy copy remain outside Phase 9 v1.
 
 ---
 
+### DEC-049 — Account enforcement appeals use operator-assisted submission in v1
+
+**Status:** `LOCKED`
+**Date:** 9 September 2026
+**Owner:** Product Owner / Security / Operations
+
+Appeals for an account suspension or block are recorded by an authorized admin
+after the affected person completes identity verification through the official
+operator channel outside the authenticated application. The appellant is derived
+from the original enforcement target and cannot be selected from client input.
+Product, seller, and merchant-verification appeals remain self-service when the
+affected user can authenticate normally.
+
+No signed recovery link, temporary appeal session, OTP, authentication bypass,
+or automatic enforcement reversal is introduced. Every appeal uses the same
+single `moderation_appeals` workflow and proceeds through pending, reviewing,
+then upheld or overturned.
+
+**Reason:** Suspended and blocked accounts cannot log in and their sessions are
+revoked, while an operator-assisted channel preserves appeal access without a
+second authentication system.
+
+**Consequences:** Appeal submission never restores account access. Overturning
+uses current-state and ledger checks and cannot clear later independent
+enforcement.
+
+---
+
 ## 4. Clarifications and Document Conflicts
 
 ### CONFLICT-001 — Reporting login requirement vs guest reporting

@@ -492,6 +492,26 @@ Audit tindakan admin terhadap merchant, listing, rating, dan laporan.
 
 Moderasi produk umum dan moderasi terkait laporan memakai ledger yang sama tetapi tetap memiliki action berbeda. Pemulihan hanya membersihkan proyeksi `moderation_status=suspended` bila tidak ada penangguhan umum atau berbasis laporan lain yang masih aktif. Penangguhan seller mengubah `seller_profiles.operational_status` saja dan tidak mengubah lifecycle maupun moderation state produk secara massal.
 
+## 7.8 moderation_appeals
+
+Satu banding in-app per tindakan enforcement, terpisah dari report workflow.
+
+| Kolom | Tipe MySQL | Aturan | Kegunaan |
+| --- | --- | --- | --- |
+| id | bigint unsigned | PK | ID banding. |
+| moderation_action_id | bigint unsigned | FK, unique | Enforcement canonical yang dibanding. |
+| appellant_user_id | bigint unsigned | FK, indexed | Pemilik subjek terdampak; diturunkan server-side. |
+| status | varchar(20) | indexed, default pending | pending, reviewing, upheld, overturned. |
+| reason | text | wajib | Alasan banding dari pemohon/operator. |
+| assigned_admin_id | bigint unsigned | FK, nullable | Pemeriksa pertama yang mengambil banding. |
+| decision_note | text | nullable | Hasil aman yang dapat disampaikan kepada pemohon. |
+| resolved_at | timestamp | nullable | Waktu keputusan terminal. |
+| timestamps | timestamp | wajib | Waktu pencatatan/perubahan workflow. |
+
+Banding account suspended/blocked dicatat operator sesuai `DEC-049`; client tidak
+dapat memilih appellant. Pengajuan banding tidak mengubah enforcement. Reversal
+hanya terjadi setelah keputusan overturned dan pemeriksaan state/ledger terkini.
+
 # 8. Lifecycle dan Aturan Bisnis
 
 ## 8.1 Produk Pasar Bawean

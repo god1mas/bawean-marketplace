@@ -1511,7 +1511,7 @@ not bulk-mutate product records.
 
 ## 13.4 Phase 9.4 — Account management
 
-**Status:** `READY`
+**Status:** `COMPLETE`
 
 Provide server-paginated user search/history plus ordinary-member suspension and
 restoration for moderators. Super-admin additionally handles block/unblock and
@@ -1525,7 +1525,7 @@ mutation, and removal of the last active super-admin must be rejected.
 
 ## 13.5 Phase 9.5 — Merchant revocation and enforcement hardening
 
-**Status:** `READY`
+**Status:** `COMPLETE`
 
 Implement audited verification revocation to `unverified` while retaining
 `seller_type=merchant`. Remove verified presentation and UMKM
@@ -1539,7 +1539,7 @@ enforcement sources, reversal linkage, and invariant-preserving transactions.
 
 ## 13.6 Phase 9.6 — Appeal
 
-**Status:** `READY`
+**Status:** `COMPLETE`
 
 Implement one in-app appeal per moderation action using `pending`, `reviewing`,
 `upheld`, and `overturned`. Use first-reviewer ownership and prefer a reviewer

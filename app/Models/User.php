@@ -62,6 +62,16 @@ class User extends Authenticatable
         return $this->hasMany(ModerationAction::class, 'admin_user_id');
     }
 
+    public function receivedModerationActions(): HasMany
+    {
+        return $this->hasMany(ModerationAction::class, 'user_id');
+    }
+
+    public function moderationAppeals(): HasMany
+    {
+        return $this->hasMany(ModerationAppeal::class, 'appellant_user_id');
+    }
+
     public function isAdminOperator(): bool
     {
         return $this->role === UserRole::Admin && $this->admin_level instanceof AdminLevel;

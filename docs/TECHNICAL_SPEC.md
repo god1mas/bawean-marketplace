@@ -1180,6 +1180,18 @@ Phase 9.1–9.3 menambahkan capability `admin_level` (`moderator`, `super_admin`
 
 `seller_profiles.operational_status` menjadi boundary kemampuan menjual. Query publik mensyaratkan seller aktif, sedangkan policy/service menolak publish, reactivate, renew, serta submit/resubmit verifikasi merchant saat seller suspended. Produk tidak diubah massal. Ledger suspension menghitung penangguhan umum dan report-linked secara independen sehingga satu restore tidak dapat menghapus enforcement lain yang masih aktif.
 
+Phase 9.4–9.6 memakai `AccountModerationService`, merchant revocation service, dan
+`ModerationAppealService`. Account enforcement mencabut database sessions dan
+menjaga role/admin_level di luar payload. Block/unblock serta enforcement admin
+memerlukan super-admin, dengan perlindungan self-action dan super-admin aktif
+terakhir. Public catalog tetap menurunkan visibilitas dari account, seller,
+merchant, dan product state yang independen.
+
+`moderation_appeals` memberlakukan unique enforcement action, reviewer ownership,
+dan keputusan terminal. Self-service hanya melewati route `auth.active`; banding
+account dibuat admin tanpa menerima appellant ID. Overturn memeriksa state
+terkini dan reversal ledger sebelum mengubah proyeksi domain.
+
 ---
 
 ## 25. Rate Limiting

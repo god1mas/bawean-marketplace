@@ -21,6 +21,12 @@
         </x-ui.alert>
     @endif
 
+    @if($appealableSellerAction && !$appealableSellerAction->appeal)
+        <form method="POST" action="{{route('appeals.store',$appealableSellerAction)}}" class="mb-6 space-y-2 border border-border p-4">@csrf
+            <x-ui.label for="seller_appeal_reason" required>Alasan banding</x-ui.label><x-ui.textarea id="seller_appeal_reason" name="reason" required minlength="20" maxlength="2000"/><x-ui.button type="submit" variant="secondary">Ajukan banding</x-ui.button>
+        </form>
+    @endif
+
     <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
             <p class="text-sm font-semibold text-primary-700">Workspace penjual</p>

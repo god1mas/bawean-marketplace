@@ -34,6 +34,11 @@
         ->sortByDesc('id')
         ->first()?->subject_message;
     $reportSuspension = $product->activeReportSuspensionAction();
+    $appealableAction = $product->moderationActions->sortByDesc('id')->first(fn ($entry) => in_array($entry->action, [
+        App\Models\ModerationAction::PRODUCT_REVISION_REQUIRED,
+        App\Models\ModerationAction::PRODUCT_SUSPENDED,
+        App\Models\ModerationAction::PRODUCT_REJECTED,
+    ], true) && ! $entry->appeal);
 @endphp
 
 <article {{ $attributes->class('grid min-w-0 gap-4 border-b border-border py-5 sm:grid-cols-[9rem_minmax(0,1fr)]') }}>
@@ -77,6 +82,15 @@
                 <p class="mt-1 break-words">{{ $sellerMessage ?? $reportSuspension->note }}</p>
                 <p class="mt-1 text-sm">Anda tetap dapat memperbaiki informasi produk. Penerbitan, pengaktifan kembali, dan perpanjangan belum tersedia selama penangguhan.</p>
             </x-ui.alert>
+        @endif
+
+        @if ($appealableAction)
+            <form method="POST" action="{{ route('appeals.store', $appealableAction) }}" class="mt-4 space-y-2 border-t border-border pt-4">
+                @csrf
+                <x-ui.label for="appeal_reason_{{ $appealableAction->id }}" required>Alasan banding</x-ui.label>
+                <x-ui.textarea id="appeal_reason_{{ $appealableAction->id }}" name="reason" required minlength="20" maxlength="2000" />
+                <x-ui.button type="submit" variant="secondary">Ajukan banding</x-ui.button>
+            </form>
         @endif
 
         <div class="mt-4 flex flex-wrap gap-2">

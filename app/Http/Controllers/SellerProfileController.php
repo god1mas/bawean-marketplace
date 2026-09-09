@@ -44,6 +44,7 @@ class SellerProfileController extends Controller
                     'category:id,name',
                     'primaryImage:id,product_id,disk,path,alt_text,is_primary',
                     'moderationActions' => fn ($query) => $query
+                        ->with('appeal')
                         ->whereIn('action', [
                             ModerationAction::REPORT_PRODUCT_SUSPENDED,
                             ModerationAction::REPORT_PRODUCT_RESTORED,
@@ -69,8 +70,11 @@ class SellerProfileController extends Controller
                     ->whereColumn('reversals.reverses_moderation_action_id', 'moderation_actions.id'))
                 ->latest('id')
                 ->first();
+            $appealableSellerAction = $profile->moderationActions()->with('appeal')
+                ->whereIn('action', [ModerationAction::SELLER_SUSPENDED, ModerationAction::MERCHANT_VERIFICATION_REVOKED])
+                ->latest('id')->first();
 
-            return view('seller.dashboard', compact('profile', 'counts', 'recentProducts', 'sellerSuspension'));
+            return view('seller.dashboard', compact('profile', 'counts', 'recentProducts', 'sellerSuspension', 'appealableSellerAction'));
         }
 
         return view('seller.profile', compact('profile'));

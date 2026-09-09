@@ -1,12 +1,16 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\MerchantRevocationController as AdminMerchantRevocationController;
 use App\Http\Controllers\Admin\MerchantVerificationController as AdminMerchantVerificationController;
+use App\Http\Controllers\Admin\ModerationAppealController as AdminModerationAppealController;
 use App\Http\Controllers\Admin\ProductModerationController as AdminProductModerationController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SellerModerationController as AdminSellerModerationController;
+use App\Http\Controllers\Admin\UserModerationController as AdminUserModerationController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\MerchantVerificationController;
+use App\Http\Controllers\ModerationAppealController;
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\ProductContactController;
 use App\Http\Controllers\PublicMarketplaceController;
@@ -50,6 +54,8 @@ Route::middleware('guest')->group(function () {
 Route::post('/keluar', [SessionController::class, 'destroy'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'auth.active'])->group(function () {
+    Route::get('/banding', [ModerationAppealController::class, 'index'])->name('appeals.index');
+    Route::post('/banding/{action}', [ModerationAppealController::class, 'store'])->whereNumber('action')->name('appeals.store');
     Route::get('/laporan-saya', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan-saya/bukti/{evidence}', [ReportController::class, 'evidence'])
         ->whereNumber('evidence')->name('reports.evidence');
@@ -112,6 +118,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.active', 'can:
     Route::get('/penjual/{seller}', [AdminSellerModerationController::class, 'show'])->whereNumber('seller')->name('sellers.show');
     Route::patch('/penjual/{seller}/tangguhkan', [AdminSellerModerationController::class, 'suspend'])->whereNumber('seller')->name('sellers.suspend');
     Route::patch('/penjual/{seller}/pulihkan', [AdminSellerModerationController::class, 'restore'])->whereNumber('seller')->name('sellers.restore');
+    Route::patch('/penjual/{seller}/cabut-verifikasi', AdminMerchantRevocationController::class)->whereNumber('seller')->name('sellers.revoke-verification');
+    Route::get('/pengguna', [AdminUserModerationController::class, 'index'])->name('users.index');
+    Route::get('/pengguna/{user}', [AdminUserModerationController::class, 'show'])->whereNumber('user')->name('users.show');
+    Route::patch('/pengguna/{user}/tangguhkan', [AdminUserModerationController::class, 'suspend'])->whereNumber('user')->name('users.suspend');
+    Route::patch('/pengguna/{user}/pulihkan', [AdminUserModerationController::class, 'restore'])->whereNumber('user')->name('users.restore');
+    Route::patch('/pengguna/{user}/blokir', [AdminUserModerationController::class, 'block'])->whereNumber('user')->name('users.block');
+    Route::patch('/pengguna/{user}/buka-blokir', [AdminUserModerationController::class, 'unblock'])->whereNumber('user')->name('users.unblock');
+    Route::get('/banding', [AdminModerationAppealController::class, 'index'])->name('appeals.index');
+    Route::get('/banding/{appeal}', [AdminModerationAppealController::class, 'show'])->whereNumber('appeal')->name('appeals.show');
+    Route::post('/tindakan/{action}/banding-akun', [AdminModerationAppealController::class, 'storeAccount'])->whereNumber('action')->name('appeals.store-account');
+    Route::patch('/banding/{appeal}/mulai', [AdminModerationAppealController::class, 'claim'])->whereNumber('appeal')->name('appeals.claim');
+    Route::patch('/banding/{appeal}/pertahankan', [AdminModerationAppealController::class, 'uphold'])->whereNumber('appeal')->name('appeals.uphold');
+    Route::patch('/banding/{appeal}/batalkan', [AdminModerationAppealController::class, 'overturn'])->whereNumber('appeal')->name('appeals.overturn');
     Route::get('/verifikasi', [AdminMerchantVerificationController::class, 'index'])
         ->name('verifications.index');
     Route::get('/verifikasi/bukti/{evidence}', [AdminMerchantVerificationController::class, 'evidence'])

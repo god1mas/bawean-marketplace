@@ -24,4 +24,14 @@
         'bg-primary-50 text-primary-800' => request()->routeIs('admin.sellers.*'),
         'text-muted' => ! request()->routeIs('admin.sellers.*'),
     ]) @if (request()->routeIs('admin.sellers.*')) aria-current="page" @endif>Penjual</a>
+    <a href="{{ route('admin.users.index') }}" @class([
+        'inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
+        'bg-primary-50 text-primary-800' => request()->routeIs('admin.users.*'),
+        'text-muted' => ! request()->routeIs('admin.users.*'),
+    ]) @if (request()->routeIs('admin.users.*')) aria-current="page" @endif>Pengguna</a>
+    <a href="{{ route('admin.appeals.index') }}" @class([
+        'inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-semibold hover:bg-primary-50 hover:text-primary-800',
+        'bg-primary-50 text-primary-800' => request()->routeIs('admin.appeals.*'),
+        'text-muted' => ! request()->routeIs('admin.appeals.*'),
+    ]) @if (request()->routeIs('admin.appeals.*')) aria-current="page" @endif>Banding</a>
 </nav>

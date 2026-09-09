@@ -43,6 +43,7 @@ class SellerProductController extends Controller
                 'category:id,name',
                 'primaryImage:id,product_id,disk,path,alt_text,is_primary',
                 'moderationActions' => fn ($query) => $query
+                    ->with('appeal')
                     ->whereIn('action', [
                         ModerationAction::REPORT_PRODUCT_SUSPENDED,
                         ModerationAction::REPORT_PRODUCT_RESTORED,

@@ -34,6 +34,20 @@
                     <input type="hidden" name="confirmation" value="1">
                     <x-ui.button type="submit" :variant="$seller->operational_status === SellerOperationalStatus::Active ? 'danger' : 'secondary'">{{ $seller->operational_status === SellerOperationalStatus::Active ? 'Tangguhkan penjual' : 'Pulihkan penjual' }}</x-ui.button>
                 </form>
+                @if($seller->seller_type === App\Enums\SellerType::Merchant && $seller->verification_status === App\Enums\SellerVerificationStatus::Verified)
+                    <form method="POST" action="{{ route('admin.sellers.revoke-verification', $seller) }}" class="mt-6 space-y-3 border-t border-border pt-5" onsubmit="return confirm('Cabut verifikasi merchant ini?')">
+                        @csrf @method('PATCH')
+                        <h3 class="font-semibold">Cabut verifikasi merchant</h3>
+                        <x-ui.label for="revoke_reason_code" required>Alasan kebijakan</x-ui.label>
+                        <x-ui.select id="revoke_reason_code" name="reason_code" required><option value="">Pilih alasan</option>@foreach($reasonCodes as $reason)<option value="{{ $reason->value }}">{{ $reason->label() }}</option>@endforeach</x-ui.select>
+                        <x-ui.label for="revoke_subject_message" required>Pesan untuk merchant</x-ui.label>
+                        <x-ui.textarea id="revoke_subject_message" name="subject_message" required maxlength="600" />
+                        <x-ui.label for="revoke_note">Catatan internal</x-ui.label>
+                        <x-ui.textarea id="revoke_note" name="note" maxlength="2000" />
+                        <input type="hidden" name="confirmation" value="1">
+                        <x-ui.button type="submit" variant="danger">Cabut verifikasi</x-ui.button>
+                    </form>
+                @endif
             </aside>
         </div>
     </div>

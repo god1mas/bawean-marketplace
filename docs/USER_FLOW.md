@@ -958,7 +958,12 @@ Notify relevant user
 
 A report count alone must not automatically ban a seller.
 
-General product moderation dan seller suspension tersedia pada Phase 9.1–9.3 melalui `/admin`, dengan reason code, pesan aman untuk subjek, catatan internal terpisah, row lock, dan audit append-only. Produk `revision_required` dapat diperbaiki lalu dikirim ulang menjadi `pending_review`; produk `rejected` hanya dapat dibuka kembali admin menjadi `revision_required`. Penangguhan seller memutus visibilitas publik dan kemampuan publish/reactivate/renew serta pengajuan merchant, tanpa mengubah record produk. Account suspension/ban, merchant revocation, appeal, dan policy-specific enforcement tetap scope Phase 9.4+.
+General product moderation dan seller suspension tersedia pada Phase 9.1–9.3 melalui `/admin`, dengan reason code, pesan aman untuk subjek, catatan internal terpisah, row lock, dan audit append-only. Phase 9.4–9.6 menambahkan account suspend/restore, super-admin block/unblock, pencabutan verifikasi merchant, dan satu banding per enforcement. Produk/seller/merchant memakai banding mandiri untuk pengguna aktif. Banding akun suspended/blocked dicatat operator atas target canonical sesuai DEC-049, tanpa login khusus atau pemulihan otomatis. Policy-specific enforcement tetap scope Phase 9.7+.
+
+Pencabutan merchant mempertahankan `seller_type=merchant` dan histori verifikasi,
+sehingga pengajuan merchant baru melalui flow personal yang ada tetap tidak dibuka.
+Kebijakan reapplication setelah pencabutan belum ditetapkan; pemulihan saat ini
+hanya tersedia melalui keputusan banding yang aman.
 
 ---
 

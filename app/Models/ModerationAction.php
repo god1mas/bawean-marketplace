@@ -6,6 +6,7 @@ use App\Enums\ModerationReasonCode;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 #[Fillable([])]
@@ -38,6 +39,24 @@ class ModerationAction extends Model
     public const SELLER_SUSPENDED = 'seller_suspended';
 
     public const SELLER_RESTORED = 'seller_restored';
+
+    public const ACCOUNT_SUSPENDED = 'account_suspended';
+
+    public const ACCOUNT_RESTORED = 'account_restored';
+
+    public const ACCOUNT_BLOCKED = 'account_blocked';
+
+    public const ACCOUNT_UNBLOCKED = 'account_unblocked';
+
+    public const MERCHANT_VERIFICATION_REVOKED = 'merchant_verification_revoked';
+
+    public const MERCHANT_VERIFICATION_RESTORED = 'merchant_verification_restored';
+
+    public const APPEAL_REVIEW_STARTED = 'appeal_review_started';
+
+    public const APPEAL_UPHELD = 'appeal_upheld';
+
+    public const APPEAL_OVERTURNED = 'appeal_overturned';
 
     public const MERCHANT_REVIEW_STARTED = 'merchant_review_started';
 
@@ -93,6 +112,11 @@ class ModerationAction extends Model
     public function reversedAction(): BelongsTo
     {
         return $this->belongsTo(self::class, 'reverses_moderation_action_id');
+    }
+
+    public function appeal(): HasOne
+    {
+        return $this->hasOne(ModerationAppeal::class);
     }
 
     public function hasExactlyOnePrimaryTarget(): bool
