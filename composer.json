@@ -11,6 +11,7 @@
     "require":  {
                     "php":  "~8.4",
                     "ext-gd":  "*",
+                    "ext-intl":  "*",
                     "laravel/framework":  "^13.0"
                 },
     "require-dev":  {
